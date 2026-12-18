@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Library System
+
+The app supports category browsing and filtering, admin-only catalog management, book loans and returns, reservations, favorites, and borrower reviews.
+
+Run the schema migrations and sample catalog seeders with:
+
+```bash
+php artisan migrate --seed
+```
+
+`DatabaseSeeder` creates the six default categories, 30 sample books, and one admin account. Set `LIBRARY_ADMIN_NAME`, `LIBRARY_ADMIN_EMAIL`, and `LIBRARY_ADMIN_PASSWORD` in `.env` before seeding to choose the admin credentials. If no admin password is configured, the seeder generates a random password and prints it once.
+
+Run the automated feature tests with:
+
+```bash
+php artisan test
+```
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

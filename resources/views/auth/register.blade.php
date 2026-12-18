@@ -1,21 +1,21 @@
 @extends('layouts.app')
+@section('title', 'Create an Account')
+@section('page-title', 'Create an Account')
+@section('subtitle', 'Join the library to borrow, reserve, and review books.')
 @section('content')
-    <h1>Create an account</h1>
-    <form method="POST" action="{{ route('register.store') }}">
+    <form class="auth-card card" method="POST" action="{{ route('register.store') }}">
         @csrf
-        <label>Name <input type="text" name="name" value="{{ old('name') }}"></label>
-        @error('name')
-            <small>{{ $message }}</small>
-        @enderror
-        <label>Email <input type="email" name="email" value="{{ old('email') }}"></label>
-        @error('email')
-            <small>{{ $message }}</small>
-        @enderror
-        <label>Password <input type="password" name="password"></label>
-        @error('password')
-            <small>{{ $message }}</small>
-        @enderror
-        <label>Type it again <input type="password" name="password_confirmation"></label>
+        <label for="name">Name</label>
+        <input id="name" name="name" value="{{ old('name') }}" autocomplete="name" required>
+        @error('name')<small class="field-error">{{ $message }}</small>@enderror
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
+        @error('email')<small class="field-error">{{ $message }}</small>@enderror
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" autocomplete="new-password" required>
+        @error('password')<small class="field-error">{{ $message }}</small>@enderror
+        <label for="password_confirmation">Confirm password</label>
+        <input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
         <button type="submit">Create account</button>
     </form>
 @endsection
