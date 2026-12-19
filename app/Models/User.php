@@ -19,7 +19,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'role'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'is_active', 'last_active_at', 'must_change_password', 'phone', 'course', 'section'];
 
     /**
      * Get the attributes that should be cast.
@@ -31,12 +31,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'last_active_at' => 'datetime',
+            'must_change_password' => 'boolean',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isLibrarian(): bool
+    {
+        return in_array($this->role, ['librarian', 'staff'], true);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->isAdmin() || $this->isLibrarian();
     }
 
     public function loans(): HasMany

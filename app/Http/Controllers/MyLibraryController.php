@@ -10,9 +10,9 @@ class MyLibraryController extends Controller
 {
     public function index()
     {
-        if (auth()->user()->isAdmin()) {
+        if (auth()->user()->isStaff()) {
             return redirect()->route('admin.dashboard')
-                ->with('warning', 'Admins cannot borrow books.');
+                ->with('warning', 'Library staff cannot borrow books.');
         }
 
         $loans = Loan::with('book.category')

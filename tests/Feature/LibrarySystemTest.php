@@ -154,17 +154,26 @@ class LibrarySystemTest extends TestCase
     public function test_members_cannot_manage_books_but_admins_can_open_the_admin_pages(): void
     {
         $member = User::factory()->create(['role' => 'member']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($member)->get(route('books.create'))->assertForbidden();
         $this->actingAs($member)->get(route('admin.dashboard'))->assertForbidden();
         $this->actingAs($admin)->get(route('books.create'))->assertOk();
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+        $this->actingAs($librarian)->get(route('books.create'))->assertOk();
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Manage staff')
+            ->assertDontSee('Manage Accounts');
+        $this->get(route('admin.admins'))->assertForbidden();
+        $this->post(route('admin.admins.store'), ['email' => $member->email])->assertForbidden();
     }
 
     public function test_admins_cannot_use_member_routes_and_members_can_still_borrow(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
         $member = User::factory()->create(['role' => 'member']);
         $protectedBook = $this->makeBook();
         $protectedBook->update(['available_copies' => 0]);
@@ -182,7 +191,11 @@ class LibrarySystemTest extends TestCase
         $this->actingAs($admin)
             ->post(route('books.borrow', $protectedBook))
             ->assertForbidden()
-            ->assertSee('Admins cannot borrow books');
+            ->assertSee('Library staff cannot borrow books');
+        $this->actingAs($librarian)
+            ->post(route('books.borrow', $protectedBook))
+            ->assertForbidden()
+            ->assertSee('Library staff cannot borrow books');
         $this->post(route('reservations.store', $protectedBook))->assertForbidden();
         $this->post(route('loans.renew', $loan))->assertForbidden();
         $this->post(route('loans.return', $loan))->assertForbidden();
@@ -196,10 +209,10 @@ class LibrarySystemTest extends TestCase
             ->assertDontSee('Reservations');
         $this->get(route('my-library'))
             ->assertRedirect(route('admin.dashboard'))
-            ->assertSessionHas('warning', 'Admins cannot borrow books.');
+            ->assertSessionHas('warning', 'Library staff cannot borrow books.');
         $this->get(route('reservations.index'))
             ->assertRedirect(route('admin.dashboard'))
-            ->assertSessionHas('warning', 'Admins cannot borrow books.');
+            ->assertSessionHas('warning', 'Library staff cannot borrow books.');
         $this->get(route('books.show', $protectedBook))
             ->assertOk()
             ->assertSee('+ Add copies')
@@ -231,6 +244,10 @@ class LibrarySystemTest extends TestCase
             'role' => 'member',
             'password' => Hash::make('member-password'),
         ]);
+        $librarian = User::factory()->create([
+            'role' => 'librarian',
+            'password' => Hash::make('librarian-password'),
+        ]);
 
         $this->post(route('login.store'), [
             'email' => $admin->email,
@@ -241,6 +258,11 @@ class LibrarySystemTest extends TestCase
             'email' => $member->email,
             'password' => 'member-password',
         ])->assertRedirect(route('books.index'));
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'email' => $librarian->email,
+            'password' => 'librarian-password',
+        ])->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_admin_dashboard_shows_borrowed_and_returned_loan_records(): void
@@ -266,6 +288,8 @@ class LibrarySystemTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertOk()
+            ->assertSee('Manage staff')
+            ->assertSee('Add a librarian or admin')
             ->assertSee('Loan history')
             ->assertSee('Loan Record Member')
             ->assertSee($borrowedBook->title)
@@ -277,7 +301,22 @@ class LibrarySystemTest extends TestCase
     public function test_admin_management_prevents_self_removal_and_can_promote_a_member_by_email(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
         $member = User::factory()->create(['role' => 'member']);
+
+        $this->actingAs($admin)->get(route('admin.admins'))
+            ->assertOk()
+            ->assertSee('Librarians')
+            ->assertSee($librarian->name)
+            ->assertDontSee($member->name)
+            ->assertDontSee('My Library');
+        $this->get(route('admin.accounts', ['role' => 'admin']))
+            ->assertOk()
+            ->assertSee($admin->name)
+            ->assertDontSee('Deactivate');
+        $this->get(route('admin.accounts', ['role' => 'member']))
+            ->assertOk()
+            ->assertSee($member->name);
 
         $this->actingAs($admin)->post(route('admin.admins.store'), ['email' => $member->email])
             ->assertRedirect(route('admin.admins'));
@@ -286,15 +325,281 @@ class LibrarySystemTest extends TestCase
         $this->delete(route('admin.admins.destroy', $admin))
             ->assertSessionHasErrors('admin');
         $this->assertSame('admin', $admin->fresh()->role);
+        $this->post(route('admin.admins.store'), ['email' => $admin->email, 'role' => 'librarian'])
+            ->assertSessionHasErrors('admin');
+        $this->assertSame('admin', $admin->fresh()->role);
 
         $this->delete(route('admin.admins.destroy', $member))
             ->assertRedirect(route('admin.admins'));
         $this->assertSame('member', $member->fresh()->role);
+
+        $dashboardMember = User::factory()->create(['role' => 'member']);
+        $this->post(route('admin.admins.store', ['return_to' => 'dashboard']), [
+            'email' => $dashboardMember->email,
+            'role' => 'librarian',
+        ])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSame('librarian', $dashboardMember->fresh()->role);
+
+        $this->post(route('admin.admins.store', ['return_to' => 'dashboard']), [
+            'email' => $dashboardMember->email,
+            'role' => 'admin',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertSame('admin', $dashboardMember->fresh()->role);
+
+        $this->delete(route('admin.admins.destroy', ['user' => $dashboardMember, 'return_to' => 'dashboard']))
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSame('member', $dashboardMember->fresh()->role);
     }
 
-    public function test_only_admins_can_manage_categories(): void
+    public function test_account_tabs_search_members_and_limit_actions_by_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
+        $member = User::factory()->create(['role' => 'member', 'name' => 'Searchable Member']);
+        User::factory()->create(['role' => 'member', 'name' => 'Other Account']);
+
+        $this->actingAs($admin)->get(route('admin.accounts', ['role' => 'member', 'search' => 'Searchable']))
+            ->assertOk()
+            ->assertSee('Searchable Member')
+            ->assertSee('member-search-icon', false)
+            ->assertSee('Edit')
+            ->assertSee('Deactivate')
+            ->assertDontSee('Other Account');
+
+        $this->actingAs($librarian)->get(route('admin.accounts', ['role' => 'member']))
+            ->assertOk()
+            ->assertSee('Edit')
+            ->assertSee('Deactivate')
+            ->assertDontSee('href="'.route('admin.accounts').'"', false);
+
+        $this->get(route('admin.accounts.edit', ['user' => $member, 'role' => 'member']))
+            ->assertOk()
+            ->assertSee('Member profile')
+            ->assertSee('Account details')
+            ->assertSee('Member number')
+            ->assertSee('Account actions');
+        $this->patch(route('admin.accounts.update', ['user' => $member, 'role' => 'member']), [
+            'name' => 'Updated Member',
+            'email' => $member->email,
+            'phone' => '0917 000 0000',
+            'course' => 'BSIT',
+            'section' => '3A',
+        ])->assertRedirect(route('admin.accounts', ['role' => 'member']));
+        $this->assertSame('Updated Member', $member->fresh()->name);
+        $this->assertSame('0917 000 0000', $member->fresh()->phone);
+        $this->assertSame('BSIT', $member->fresh()->course);
+        $this->assertSame('3A', $member->fresh()->section);
+
+        $this->patch(route('admin.accounts.status', ['user' => $member, 'role' => 'member']))
+            ->assertRedirect(route('admin.accounts', ['role' => 'member']));
+        $this->assertFalse($member->fresh()->is_active);
+
+        $this->actingAs($admin)->get(route('admin.accounts.edit', ['user' => $member]))
+            ->assertOk()
+            ->assertSee('Member profile')
+            ->assertDontSee('Save changes')
+            ->assertDontSee('Reset password');
+        $this->patch(route('admin.accounts.update', $member), [
+            'name' => 'Admin Cannot Edit',
+            'email' => $member->email,
+        ])->assertForbidden();
+        $this->assertSame('Updated Member', $member->fresh()->name);
+        $this->patch(route('admin.accounts.status', ['user' => $member, 'role' => 'member']))
+            ->assertRedirect(route('admin.accounts', ['role' => 'member']));
+        $this->assertTrue($member->fresh()->is_active);
+
+        $this->actingAs($librarian)->get(route('admin.accounts.edit', ['user' => $librarian]))
+            ->assertForbidden();
+    }
+
+    public function test_members_can_view_and_update_only_their_own_profile_details(): void
     {
         $member = User::factory()->create(['role' => 'member']);
+        $otherMember = User::factory()->create(['role' => 'member']);
+
+        $this->actingAs($member)->get(route('my-account'))
+            ->assertOk()
+            ->assertSee('Member profile')
+            ->assertSee('value="LIB-0001" readonly', false)
+            ->assertSee('readonly', false)
+            ->assertDontSee('Deactivate');
+
+        $this->patch(route('my-account.update'), [
+            'name' => 'Updated Self',
+            'email' => $member->email,
+            'phone' => '0917 123 4567',
+            'course' => 'BSIT',
+            'section' => '3A',
+            'member_number' => 'LIB-9999',
+            'is_active' => false,
+            'role' => 'admin',
+        ])->assertRedirect(route('my-account'));
+
+        $member->refresh();
+        $this->assertSame('Updated Self', $member->name);
+        $this->assertSame('0917 123 4567', $member->phone);
+        $this->assertSame('BSIT', $member->course);
+        $this->assertSame('3A', $member->section);
+        $this->assertTrue($member->is_active);
+        $this->assertSame('member', $member->role);
+        $this->get(route('admin.accounts.edit', $otherMember))->assertForbidden();
+    }
+
+    public function test_member_profile_shows_loan_activity_records_fines_and_paginated_history(): void
+    {
+        $librarian = User::factory()->create(['role' => 'librarian', 'name' => 'Ana Librarian']);
+        $member = User::factory()->create(['role' => 'member', 'name' => 'Profile Member']);
+        $currentBook = $this->makeBook();
+        $returnedBook = $this->makeBook();
+        $activeLoan = Loan::create([
+            'user_id' => $member->id,
+            'book_id' => $currentBook->id,
+            'borrowed_at' => today()->subDays(10),
+            'due_at' => today()->subDays(3),
+            'recorded_by_id' => $librarian->id,
+        ]);
+        $returnedLoan = Loan::create([
+            'user_id' => $member->id,
+            'book_id' => $returnedBook->id,
+            'borrowed_at' => today()->subDays(12),
+            'due_at' => today()->subDays(7),
+            'returned_at' => today()->subDays(4),
+            'recorded_by_id' => $librarian->id,
+            'returned_by_id' => $librarian->id,
+        ]);
+        Reservation::create(['user_id' => $member->id, 'book_id' => $this->makeBook()->id]);
+
+        foreach (range(1, 10) as $number) {
+            Loan::create([
+                'user_id' => $member->id,
+                'book_id' => $this->makeBook()->id,
+                'borrowed_at' => today()->subDays($number + 10),
+                'due_at' => today()->subDays($number + 5),
+                'returned_at' => today()->subDays($number + 4),
+                'recorded_by_id' => $librarian->id,
+                'returned_by_id' => $librarian->id,
+            ]);
+        }
+
+        $this->actingAs($librarian)->get(route('admin.accounts.edit', ['user' => $member, 'role' => 'member']))
+            ->assertOk()
+            ->assertSee('Profile Member')
+            ->assertSee('Active loans')
+            ->assertSee($currentBook->title)
+            ->assertSee('Overdue 3 days')
+            ->assertSee('Ana Librarian')
+            ->assertSee('Fines due')
+            ->assertSee('Loan history')
+            ->assertSee('View all');
+
+        $this->get(route('admin.accounts.loans', ['user' => $member, 'role' => 'member']))
+            ->assertOk()
+            ->assertSee('Loan history')
+            ->assertSee('aria-label="Go to page 2"', false);
+
+        $this->post(route('admin.accounts.loans.fine', ['user' => $member, 'loan' => $returnedLoan]))
+            ->assertRedirect(route('admin.accounts.edit', ['user' => $member, 'role' => 'member']));
+        $this->assertNotNull($returnedLoan->fresh()->fine_paid_at);
+        $this->assertSame($librarian->id, $returnedLoan->fresh()->fine_paid_by_id);
+        $this->assertSame($librarian->id, $activeLoan->fresh()->recorded_by_id);
+    }
+
+    public function test_librarian_can_reset_member_password_and_require_a_change_at_sign_in(): void
+    {
+        $librarian = User::factory()->create(['role' => 'librarian']);
+        $member = User::factory()->create(['role' => 'member']);
+
+        $response = $this->actingAs($librarian)->post(route('admin.accounts.password.reset', $member))
+            ->assertRedirect(route('admin.accounts.edit', ['user' => $member, 'role' => 'member']))
+            ->assertSessionHas('temporary_password');
+        $temporaryPassword = $response->getSession()->get('temporary_password');
+
+        $this->assertTrue(Hash::check($temporaryPassword, $member->fresh()->password));
+        $this->assertTrue($member->fresh()->must_change_password);
+        $this->post(route('logout'));
+        $this->post(route('login.store'), ['email' => $member->email, 'password' => $temporaryPassword])
+            ->assertRedirect(route('password.change'));
+    }
+
+    public function test_admin_return_records_the_staff_member_who_received_the_book(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $member = User::factory()->create(['role' => 'member']);
+        $book = $this->makeBook();
+        $loan = Loan::create([
+            'user_id' => $member->id,
+            'book_id' => $book->id,
+            'borrowed_at' => today()->subDays(10),
+            'due_at' => today()->subDays(3),
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.loans.return', $loan))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertSame($admin->id, $loan->fresh()->returned_by_id);
+        $this->assertNotNull($loan->fresh()->returned_at);
+    }
+
+    public function test_empty_librarian_list_displays_a_designed_empty_state(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.accounts', ['role' => 'librarian']))
+            ->assertOk()
+            ->assertSee('account-empty-state', false)
+            ->assertSee('No librarian accounts yet')
+            ->assertSee('Add the first librarian using the form beside this list.');
+    }
+
+    public function test_new_librarian_accounts_require_a_password_change_at_first_sign_in(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post(route('admin.accounts.librarians.store'), [
+            'name' => 'New Librarian',
+            'email' => 'new-librarian@example.test',
+            'temporary_password' => 'temporary-pass-123',
+        ])->assertRedirect(route('admin.accounts', ['role' => 'librarian']));
+
+        $librarian = User::where('email', 'new-librarian@example.test')->firstOrFail();
+        $this->assertSame('librarian', $librarian->role);
+        $this->assertTrue($librarian->must_change_password);
+        $this->assertTrue(Hash::check('temporary-pass-123', $librarian->password));
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'email' => $librarian->email,
+            'password' => 'temporary-pass-123',
+        ])->assertRedirect(route('password.change'));
+
+        $this->get(route('password.change'))->assertOk()->assertSee('Change your password');
+        $this->post(route('password.change.update'), [
+            'new_password' => 'new-librarian-pass-123',
+            'new_password_confirmation' => 'new-librarian-pass-123',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertFalse($librarian->fresh()->must_change_password);
+        $this->assertTrue(Hash::check('new-librarian-pass-123', $librarian->fresh()->password));
+    }
+
+    public function test_inactive_accounts_cannot_sign_in(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'inactive@example.test',
+            'is_active' => false,
+        ]);
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_only_library_staff_can_manage_categories(): void
+    {
+        $member = User::factory()->create(['role' => 'member']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($member)->post(route('categories.store'), ['name' => 'New Category'])
@@ -303,6 +608,9 @@ class LibrarySystemTest extends TestCase
         $this->actingAs($admin)->post(route('categories.store'), ['name' => 'New Category'])
             ->assertRedirect(route('categories.index'));
         $this->assertDatabaseHas('categories', ['name' => 'New Category']);
+        $this->actingAs($librarian)->post(route('categories.store'), ['name' => 'Staff Category'])
+            ->assertRedirect(route('categories.index'));
+        $this->assertDatabaseHas('categories', ['name' => 'Staff Category']);
         $this->actingAs($member)->get(route('categories.index'))->assertOk()->assertSee('New Category');
         $this->actingAs($admin)->get(route('categories.index'))
             ->assertOk()
@@ -325,12 +633,12 @@ class LibrarySystemTest extends TestCase
         $this->put(route('categories.update', $category), [
             'name' => $otherCategory->name,
             'editing_category_id' => $category->id,
-        ])->assertSessionHasErrorsIn('category-update-' . $category->id, 'name');
+        ])->assertSessionHasErrorsIn('category-update-'.$category->id, 'name');
 
         $this->put(route('categories.update', $category), [
             'name' => str_repeat('a', 51),
             'editing_category_id' => $category->id,
-        ])->assertSessionHasErrorsIn('category-update-' . $category->id, 'name');
+        ])->assertSessionHasErrorsIn('category-update-'.$category->id, 'name');
 
         $this->put(route('categories.update', $category), [
             'name' => 'Updated name',
@@ -351,7 +659,7 @@ class LibrarySystemTest extends TestCase
         $this->actingAs($admin)->delete(route('categories.destroy', $category), [
             'delete_category_id' => $category->id,
             'move_to_category_id' => $category->id,
-        ])->assertSessionHasErrorsIn('category-delete-' . $category->id, 'move_to_category_id');
+        ])->assertSessionHasErrorsIn('category-delete-'.$category->id, 'move_to_category_id');
 
         $this->delete(route('categories.destroy', $category), [
             'delete_category_id' => $category->id,

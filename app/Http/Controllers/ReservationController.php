@@ -13,9 +13,9 @@ class ReservationController extends Controller
 {
     public function index()
     {
-        if (auth()->user()->isAdmin()) {
+        if (auth()->user()->isStaff()) {
             return redirect()->route('admin.dashboard')
-                ->with('warning', 'Admins cannot borrow books.');
+                ->with('warning', 'Library staff cannot borrow books.');
         }
 
         $reservations = Reservation::with('book')
@@ -47,7 +47,7 @@ class ReservationController extends Controller
 
     public function store(Book $book): RedirectResponse
     {
-        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
+        abort_if(auth()->user()->isStaff(), 403, 'Library staff cannot borrow books');
 
         DB::transaction(function () use ($book): void {
             $lockedBook = Book::whereKey($book->id)->lockForUpdate()->firstOrFail();
@@ -82,7 +82,7 @@ class ReservationController extends Controller
 
     public function destroy(Reservation $reservation, ReservationService $service): RedirectResponse
     {
-        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
+        abort_if(auth()->user()->isStaff(), 403, 'Library staff cannot borrow books');
         abort_unless($reservation->user_id === auth()->id(), 403);
 
         DB::transaction(function () use ($reservation, $service): void {

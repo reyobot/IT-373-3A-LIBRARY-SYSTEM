@@ -10,10 +10,16 @@
 </head>
 
 <body>
-    <div class="app-shell">
+    <div class="app-shell {{ request()->routeIs('admin.dashboard') ? 'app-shell-admin-dashboard' : '' }}">
         <aside class="sidebar">
             <a class="brand" href="{{ route('books.index') }}">
-                <span class="brand-mark" aria-hidden="true">L</span>
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M12 6.5c-2.2-1.6-5.1-1.6-8-1v12.7c2.9-.6 5.8-.6 8 1.1m0-12.8c2.2-1.6 5.1-1.6 8-1v12.7c-2.9-.6-5.8-.6-8 1.1m0-12.8v12.8" />
+                        <path d="M6.5 9.2c1.4-.2 2.7 0 3.8.6M6.5 12c1.4-.2 2.7 0 3.8.6m7.2-3.4c-1.4-.2-2.7 0-3.8.6m3.8 2.2c-1.4-.2-2.7 0-3.8.6" />
+                    </svg>
+                </span>
                 <span>Library System<small>Read. Learn. Share.</small></span>
             </a>
 
@@ -22,7 +28,8 @@
                 <a class="{{ request()->routeIs('books.index', 'books.show') ? 'active' : '' }}" href="{{ route('books.index') }}">Books</a>
                 <a class="{{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Categories</a>
                 @auth
-                    @unless (auth()->user()->isAdmin())
+                    @unless (auth()->user()->isStaff())
+                        <a class="{{ request()->routeIs('my-account*') ? 'active' : '' }}" href="{{ route('my-account') }}">My profile</a>
                         <a class="{{ request()->routeIs('my-library') ? 'active' : '' }}" href="{{ route('my-library') }}">My Library</a>
                         <a class="{{ request()->routeIs('reservations.*') ? 'active' : '' }}" href="{{ route('reservations.index') }}">Reservations</a>
                     @endunless
@@ -32,11 +39,13 @@
                 @endauth
 
                 @auth
-                    @if (auth()->user()->isAdmin())
-                        <span class="nav-heading nav-heading-spaced">Admin</span>
+                    @if (auth()->user()->isStaff())
+                        <span class="nav-heading nav-heading-spaced">{{ auth()->user()->isAdmin() ? 'Admin' : 'Librarian' }}</span>
                         <a class="{{ request()->routeIs('admin.dashboard*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
                         <a class="{{ request()->routeIs('books.create') ? 'active' : '' }}" href="{{ route('books.create') }}">Add Book</a>
-                        <a class="{{ request()->routeIs('admin.admins*') ? 'active' : '' }}" href="{{ route('admin.admins') }}">Manage Admins</a>
+                        @if (auth()->user()->isAdmin())
+                            <a class="{{ request()->routeIs('admin.accounts*', 'admin.admins*') ? 'active' : '' }}" href="{{ route('admin.accounts') }}">Manage Accounts</a>
+                        @endif
                     @endif
                 @endauth
             </nav>
@@ -90,20 +99,35 @@
         </div>
     </div>
     <script>
-        document.querySelectorAll('[data-copy-dialog-open]').forEach((button) => {
+        document.querySelectorAll('[data-copy-form-open]').forEach((button) => {
+            const form = document.getElementById(button.dataset.copyFormOpen);
+            if (!form) return;
+            const controls = document.getElementById(form.dataset.controlsId);
+            if (!controls) return;
+
+            if (form.dataset.openOnLoad === 'true') {
+                controls.hidden = true;
+                button.setAttribute('aria-expanded', 'true');
+            }
+
             button.addEventListener('click', () => {
-                document.getElementById(button.dataset.copyDialogOpen).showModal();
+                form.hidden = false;
+                controls.hidden = true;
+                button.setAttribute('aria-expanded', 'true');
+                form.querySelector('input[type="number"]').focus();
             });
         });
 
-        document.querySelectorAll('[data-copy-dialog-close]').forEach((button) => {
-            button.addEventListener('click', () => button.closest('dialog').close());
-        });
+        document.querySelectorAll('[data-copy-form-close]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const form = button.closest('form');
+                const trigger = document.getElementById(form.dataset.triggerId);
+                const controls = document.getElementById(form.dataset.controlsId);
 
-        document.querySelectorAll('.copy-dialog').forEach((dialog) => {
-            if (dialog.dataset.openOnLoad === 'true') dialog.showModal();
-            dialog.addEventListener('click', (event) => {
-                if (event.target === dialog) dialog.close();
+                form.hidden = true;
+                controls.hidden = false;
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
             });
         });
     </script>

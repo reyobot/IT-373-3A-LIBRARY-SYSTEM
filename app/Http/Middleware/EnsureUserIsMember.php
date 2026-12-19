@@ -10,13 +10,13 @@ class EnsureUserIsMember
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->isAdmin()) {
+        if ($request->user()?->isStaff()) {
             if ($request->routeIs('my-library', 'reservations.index')) {
                 return redirect()->route('admin.dashboard')
-                    ->with('warning', 'Admins cannot borrow books.');
+                    ->with('warning', 'Library staff cannot borrow books.');
             }
 
-            abort(403, 'Admins cannot borrow books');
+            abort(403, 'Library staff cannot borrow books');
         }
 
         return $next($request);

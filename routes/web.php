@@ -22,6 +22,11 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
+Route::middleware(['auth', 'account'])->group(function () {
+    Route::get('/password/change', [AuthController::class, 'showChangePassword'])->name('password.change');
+    Route::post('/password/change', [AuthController::class, 'changePassword'])->name('password.change.update');
+});
+
 Route::get('/', function () {
     return view('welcome');
 });
@@ -30,8 +35,11 @@ Route::resource('books', BookController::class)->only(['index']);
 Route::get('/categories', [CategoryController::class, 'index'])
     ->name('categories.index');
 
-Route::middleware(['auth', 'member'])->group(function () {
+Route::middleware(['auth', 'account', 'member'])->group(function () {
     Route::get('/my-library', [MyLibraryController::class, 'index'])->name('my-library');
+    Route::get('/my-account', [AdminController::class, 'myProfile'])->name('my-account');
+    Route::patch('/my-account', [AdminController::class, 'updateMyProfile'])->name('my-account.update');
+    Route::get('/my-account/loans', [AdminController::class, 'myLoanHistory'])->name('my-account.loans');
     Route::post('/books/{book}/borrow', [LoanController::class, 'borrow'])->name('books.borrow');
     Route::post('/loans/{loan}/renew', [LoanController::class, 'renew'])->name('loans.renew');
     Route::post('/loans/{loan}/return', [LoanController::class, 'return'])->name('loans.return');
@@ -43,16 +51,27 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
 });
 
-Route::middleware(['auth', 'admin'])->group(function () {
+Route::middleware(['auth', 'account', 'staff'])->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard.legacy');
+    Route::get('/admin/accounts', [AdminController::class, 'accounts'])->name('admin.accounts');
+    Route::get('/admin/accounts/{user}/edit', [AdminController::class, 'editAccount'])->name('admin.accounts.edit');
+    Route::patch('/admin/accounts/{user}', [AdminController::class, 'updateAccount'])->name('admin.accounts.update');
+    Route::patch('/admin/accounts/{user}/status', [AdminController::class, 'toggleAccountStatus'])->name('admin.accounts.status');
+    Route::post('/admin/accounts/{user}/reset-password', [AdminController::class, 'resetMemberPassword'])->name('admin.accounts.password.reset');
+    Route::get('/admin/accounts/{user}/loans', [AdminController::class, 'accountLoanHistory'])->name('admin.accounts.loans');
+    Route::post('/admin/accounts/{user}/loans/{loan}/fine', [AdminController::class, 'markLoanFinePaid'])->name('admin.accounts.loans.fine');
     Route::post('/admin/loans/{loan}/return', [LoanController::class, 'adminReturn'])->name('admin.loans.return');
     Route::post('/books/{book}/copies', [BookController::class, 'addCopies'])->name('books.copies');
     Route::resource('books', BookController::class)->except(['index', 'show']);
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
-    Route::get('/admin/admins', [AdminController::class, 'admins'])->name('admin.admins');
+});
+
+Route::middleware(['auth', 'account', 'admin'])->group(function () {
+    Route::get('/admin/admins', [AdminController::class, 'accounts'])->name('admin.admins');
+    Route::post('/admin/accounts/librarians', [AdminController::class, 'createLibrarian'])->name('admin.accounts.librarians.store');
     Route::post('/admin/admins', [AdminController::class, 'storeAdmin'])->name('admin.admins.store');
     Route::delete('/admin/admins/{user}', [AdminController::class, 'destroyAdmin'])->name('admin.admins.destroy');
 });

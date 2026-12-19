@@ -11,7 +11,7 @@ class ReviewController extends Controller
 {
     public function store(Request $request, Book $book): RedirectResponse
     {
-        abort_if($request->user()->isAdmin(), 403, 'Admins cannot borrow books');
+        abort_if($request->user()->isStaff(), 403, 'Library staff cannot borrow books');
         abort_unless(
             Loan::where('user_id', $request->user()->id)
                 ->where('book_id', $book->id)

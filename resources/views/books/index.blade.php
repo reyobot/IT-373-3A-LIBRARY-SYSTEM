@@ -4,7 +4,7 @@
 @section('subtitle', 'Browse by category, then borrow or reserve.')
 @section('header-actions')
     @auth
-        @if (auth()->user()->isAdmin())
+        @if (auth()->user()->isStaff())
             <a class="button-primary" href="{{ route('books.create') }}">Add Book</a>
         @endif
     @endauth
@@ -54,7 +54,7 @@
         @endif
     </p>
 
-    <div class="book-grid {{ auth()->check() && auth()->user()->isAdmin() ? 'book-grid-admin' : '' }}">
+    <div class="book-grid {{ auth()->check() && auth()->user()->isStaff() ? 'book-grid-admin' : '' }}">
         @foreach ($books as $book)
             @php($freeCopies = max(0, $book->available_copies - $book->ready_count))
             <article class="book-card">
@@ -97,17 +97,23 @@
                         </span>
                         <div class="book-action-buttons">
                             @auth
-                                @if (auth()->user()->isAdmin())
+                                @if (auth()->user()->isStaff())
                                     <div class="admin-book-actions">
-                                        <button class="button-secondary copy-dialog-trigger" type="button"
-                                            data-copy-dialog-open="add-copies-{{ $book->id }}"
-                                            aria-haspopup="dialog">+ Add copies</button>
-                                        <a class="button-secondary" href="{{ route('books.edit', $book) }}">Edit</a>
-                                        <form method="POST" action="{{ route('books.destroy', $book) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="button-danger" type="submit">Delete</button>
-                                        </form>
+                                        <div id="book-admin-controls-{{ $book->id }}" class="book-admin-default-actions"
+                                            @if ((string) session('open_add_copies') === (string) $book->id) hidden @endif>
+                                            <button class="button-secondary" type="button"
+                                                id="add-copies-trigger-{{ $book->id }}"
+                                                data-copy-form-open="add-copies-form-{{ $book->id }}"
+                                                aria-controls="add-copies-form-{{ $book->id }}"
+                                                aria-expanded="{{ session('open_add_copies') == $book->id ? 'true' : 'false' }}">+ Add copies</button>
+                                            <a class="button-secondary" href="{{ route('books.edit', $book) }}">Edit</a>
+                                            <form method="POST" action="{{ route('books.destroy', $book) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="button-danger" type="submit">Delete</button>
+                                            </form>
+                                        </div>
+                                        @include('books._copies-form', ['book' => $book])
                                     </div>
                                 @elseif ($book->has_ready_user_reservation ?? false)
                                     <form method="POST" action="{{ route('books.borrow', $book) }}">
@@ -127,7 +133,7 @@
                                         <button type="submit">Reserve</button>
                                     </form>
                                 @endif
-                                @if (! auth()->user()->isAdmin())
+                                @if (! auth()->user()->isStaff())
                                     <form method="POST" action="{{ route('favorites.' . ($book->is_favorited ? 'destroy' : 'store'), $book) }}">
                                         @csrf
                                         @if ($book->is_favorited)
@@ -147,11 +153,6 @@
                         </div>
                     </div>
                 </div>
-                @auth
-                    @if (auth()->user()->isAdmin())
-                        @include('books._copies-dialog', ['book' => $book])
-                    @endif
-                @endauth
             </article>
         @endforeach
     </div>

@@ -4,15 +4,24 @@
 @section('subtitle', $book->category?->name ?? 'Library book')
 @section('header-actions')
     @auth
-        @if (auth()->user()->isAdmin())
-            <button class="button-secondary" type="button"
-                data-copy-dialog-open="add-copies-{{ $book->id }}" aria-haspopup="dialog">+ Add copies</button>
-            <a class="button-primary" href="{{ route('books.edit', $book) }}">Edit book</a>
-            <form method="POST" action="{{ route('books.destroy', $book) }}">
-                @csrf
-                @method('DELETE')
-                <button class="button-danger" type="submit">Delete book</button>
-            </form>
+        @if (auth()->user()->isStaff())
+            <div class="admin-book-actions">
+                <div id="book-admin-controls-{{ $book->id }}" class="book-admin-default-actions"
+                    @if ((string) session('open_add_copies') === (string) $book->id) hidden @endif>
+                    <button class="button-secondary" type="button"
+                        id="add-copies-trigger-{{ $book->id }}"
+                        data-copy-form-open="add-copies-form-{{ $book->id }}"
+                        aria-controls="add-copies-form-{{ $book->id }}"
+                        aria-expanded="{{ session('open_add_copies') == $book->id ? 'true' : 'false' }}">+ Add copies</button>
+                    <a class="button-primary" href="{{ route('books.edit', $book) }}">Edit book</a>
+                    <form method="POST" action="{{ route('books.destroy', $book) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button class="button-danger" type="submit">Delete book</button>
+                    </form>
+                </div>
+                @include('books._copies-form', ['book' => $book])
+            </div>
         @endif
     @endauth
 @endsection
@@ -57,7 +66,7 @@
                 <dt>Shelf location</dt><dd>{{ $book->shelf_location ?: 'Not assigned' }}</dd>
             </dl>
             @auth
-                @if (! auth()->user()->isAdmin())
+                @if (! auth()->user()->isStaff())
                     @if ($book->has_ready_user_reservation ?? false)
                         <form method="POST" action="{{ route('books.borrow', $book) }}">
                             @csrf
@@ -81,7 +90,7 @@
                 <a class="button-primary" href="{{ route('login') }}">{{ $freeCopies ? 'Sign in to borrow' : 'Sign in to reserve' }}</a>
             @endauth
             @auth
-                @if (! auth()->user()->isAdmin())
+                @if (! auth()->user()->isStaff())
                     <form method="POST" action="{{ route('favorites.' . ($book->is_favorited ? 'destroy' : 'store'), $book) }}">
                         @csrf
                         @if ($book->is_favorited)
@@ -97,12 +106,6 @@
             @endauth
         </div>
     </article>
-    @auth
-        @if (auth()->user()->isAdmin())
-            @include('books._copies-dialog', ['book' => $book])
-        @endif
-    @endauth
-
     <section class="panel book-reviews">
         <h2>Ratings and reviews</h2>
         @forelse ($reviews as $review)

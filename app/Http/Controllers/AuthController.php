@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
@@ -37,10 +39,16 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        if (Auth::attempt($credentials)) {
+        if (Auth::attempt($credentials + ['is_active' => true])) {
             $request->session()->regenerate();
+            $user = Auth::user();
+            $user->forceFill(['last_active_at' => now()])->save();
 
-            return redirect()->route(Auth::user()->isAdmin() ? 'admin.dashboard' : 'books.index');
+            if ($user->must_change_password) {
+                return redirect()->route('password.change');
+            }
+
+            return redirect()->route($user->isStaff() ? 'admin.dashboard' : 'books.index');
         }
 
         return back()
@@ -56,6 +64,32 @@ class AuthController extends Controller
     public function showRegister()
     {
         return view('auth.register');
+    }
+
+    public function showChangePassword(Request $request): View|RedirectResponse
+    {
+        if (! $request->user()->must_change_password) {
+            return redirect()->route($request->user()->isStaff() ? 'admin.dashboard' : 'books.index');
+        }
+
+        return view('auth.change-password');
+    }
+
+    public function changePassword(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        $user->update([
+            'password' => Hash::make($data['new_password']),
+            'must_change_password' => false,
+            'last_active_at' => now(),
+        ]);
+
+        return redirect()->route($user->isStaff() ? 'admin.dashboard' : 'books.index')
+            ->with('success', 'Your password has been updated.');
     }
 
     public function logout(Request $request)

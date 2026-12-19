@@ -16,6 +16,10 @@ class Loan extends Model
         'due_at',
         'returned_at',
         'renewal_count',
+        'recorded_by_id',
+        'returned_by_id',
+        'fine_paid_at',
+        'fine_paid_by_id',
     ];
 
     protected function casts(): array
@@ -24,6 +28,7 @@ class Loan extends Model
             'borrowed_at' => 'datetime',
             'due_at' => 'datetime',
             'returned_at' => 'datetime',
+            'fine_paid_at' => 'datetime',
             'renewal_count' => 'integer',
         ];
     }
@@ -38,6 +43,21 @@ class Loan extends Model
         return $this->belongsTo(Book::class);
     }
 
+    public function recordedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by_id');
+    }
+
+    public function returnedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_by_id');
+    }
+
+    public function finePaidBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fine_paid_by_id');
+    }
+
     public function overdueDays(): int
     {
         if ($this->returned_at || ! $this->due_at || ! $this->due_at->isBefore(today())) {
@@ -50,5 +70,22 @@ class Loan extends Model
     public function fine(): int
     {
         return $this->overdueDays() * 5;
+    }
+
+    public function lateDays(): int
+    {
+        $dueDate = $this->due_at->copy()->startOfDay();
+        $endDate = ($this->returned_at ?? now())->copy()->startOfDay();
+
+        if ($dueDate->greaterThanOrEqualTo($endDate)) {
+            return 0;
+        }
+
+        return max(0, (int) $dueDate->diffInDays($endDate, false));
+    }
+
+    public function fineAtReturn(): int
+    {
+        return $this->lateDays() * 5;
     }
 }

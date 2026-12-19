@@ -4,7 +4,7 @@
 @section('subtitle', 'Explore books by subject.')
 @section('header-actions')
     @auth
-        @if (auth()->user()->isAdmin())
+        @if (auth()->user()->isStaff())
             <form class="category-add-form category-add-header-form" method="POST" action="{{ route('categories.store') }}">
                 @csrf
                 <div class="category-add-field">
@@ -32,7 +32,7 @@
                         <th scope="col">Category</th>
                         <th scope="col">Books</th>
                         @auth
-                            @if (auth()->user()->isAdmin())
+                            @if (auth()->user()->isStaff())
                                 <th scope="col" class="category-actions-heading">Actions</th>
                             @endif
                         @endauth
@@ -51,7 +51,7 @@
                                     <strong>{{ $category->name }}</strong>
                                 </div>
                                 @auth
-                                    @if (auth()->user()->isAdmin())
+                                    @if (auth()->user()->isStaff())
                                         <form id="category-edit-{{ $category->id }}" class="category-edit-form"
                                             method="POST" action="{{ route('categories.update', $category) }}" hidden>
                                             @csrf
@@ -84,7 +84,7 @@
                                 </div>
                             </td>
                             @auth
-                                @if (auth()->user()->isAdmin())
+                                @if (auth()->user()->isStaff())
                                     <td class="category-actions-cell">
                                         <div class="category-row-actions">
                                             <button class="button-secondary" type="button"
@@ -140,7 +140,7 @@
     </section>
 
     @auth
-        @if (auth()->user()->isAdmin())
+        @if (auth()->user()->isStaff())
             <script>
                 (() => {
                     const table = document.querySelector('.category-table-scroll');
