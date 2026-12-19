@@ -32,17 +32,18 @@
         @error('category_id')<small class="field-error">{{ $message }}</small>@enderror
     </div>
     <div>
-        <label for="copies_total">Total copies</label>
-        <input id="copies_total" type="number" min="1" name="copies_total"
-            value="{{ old('copies_total', $book->copies_total ?? 1) }}" required>
-        @error('copies_total')<small class="field-error">{{ $message }}</small>@enderror
+        <label for="copies">Total copies</label>
+        <input id="copies" type="number" min="1" name="copies"
+            value="{{ old('copies', $book->copies ?? 1) }}" required>
+        @error('copies')<small class="field-error">{{ $message }}</small>@enderror
     </div>
-    <div>
-        <label for="copies_available">Available copies</label>
-        <input id="copies_available" type="number" min="0" name="copies_available"
-            value="{{ old('copies_available', $book->copies_available ?? 1) }}" required>
-        @error('copies_available')<small class="field-error">{{ $message }}</small>@enderror
-    </div>
+    <p class="field-help field-full">
+        @if (isset($book))
+            Available copies are recalculated from the total minus active loans.
+        @else
+            All copies start as available. Add a number such as 5 to start with five copies.
+        @endif
+    </p>
     <div>
         <label for="shelf_location">Shelf location</label>
         <input id="shelf_location" name="shelf_location" value="{{ old('shelf_location', $book->shelf_location ?? '') }}"

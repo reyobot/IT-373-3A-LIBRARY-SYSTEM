@@ -5,6 +5,8 @@
 @section('header-actions')
     @auth
         @if (auth()->user()->isAdmin())
+            <button class="button-secondary" type="button"
+                data-copy-dialog-open="add-copies-{{ $book->id }}" aria-haspopup="dialog">+ Add copies</button>
             <a class="button-primary" href="{{ route('books.edit', $book) }}">Edit book</a>
             <form method="POST" action="{{ route('books.destroy', $book) }}">
                 @csrf
@@ -15,11 +17,17 @@
     @endauth
 @endsection
 @section('content')
-    @php($freeCopies = max(0, $book->copies_available - $book->ready_count))
+    @php($freeCopies = max(0, $book->available_copies - $book->ready_count))
     <article class="book-detail">
         <div class="book-cover">
             @if ($book->cover)
-                <img src="{{ asset('storage/' . $book->cover) }}" alt="Cover of {{ $book->title }}">
+                <img src="{{ \Illuminate\Support\Str::startsWith($book->cover, ['http://', 'https://']) ? $book->cover : asset('storage/' . $book->cover) }}"
+                    alt="Cover of {{ $book->title }}" onerror="this.nextElementSibling.hidden = false; this.remove();">
+                <span class="book-cover-placeholder" hidden>
+                    <small>{{ $book->category?->name ?? 'Library' }}</small>
+                    <strong>{{ $book->title }}</strong>
+                    <span>{{ $book->author }}</span>
+                </span>
             @else
                 <span class="book-cover-placeholder">
                     <small>{{ $book->category?->name ?? 'Library' }}</small>
@@ -45,15 +53,7 @@
             <dl>
                 <dt>ISBN</dt><dd>{{ $book->isbn ?: 'Not provided' }}</dd>
                 <dt>Category</dt><dd>{{ $book->category?->name ?? 'Uncategorized' }}</dd>
-                <dt>Availability</dt><dd>
-                    @if ($freeCopies)
-                        {{ $freeCopies }} available
-                    @elseif ($book->waiting_count)
-                        {{ $book->waiting_count }} waiting
-                    @else
-                        No copies available
-                    @endif
-                </dd>
+                <dt>Copies</dt><dd>{{ $book->copies }} copies total, {{ $freeCopies }} available</dd>
                 <dt>Shelf location</dt><dd>{{ $book->shelf_location ?: 'Not assigned' }}</dd>
             </dl>
             @auth
@@ -97,6 +97,11 @@
             @endauth
         </div>
     </article>
+    @auth
+        @if (auth()->user()->isAdmin())
+            @include('books._copies-dialog', ['book' => $book])
+        @endif
+    @endauth
 
     <section class="panel book-reviews">
         <h2>Ratings and reviews</h2>

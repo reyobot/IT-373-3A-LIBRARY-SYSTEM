@@ -18,8 +18,8 @@ class Book extends Model
         'cover',
         'category_id',
         'isbn',
-        'copies_total',
-        'copies_available',
+        'copies',
+        'available_copies',
         'description',
         'shelf_location',
     ];
@@ -28,8 +28,8 @@ class Book extends Model
     {
         return [
             'year' => 'integer',
-            'copies_total' => 'integer',
-            'copies_available' => 'integer',
+            'copies' => 'integer',
+            'available_copies' => 'integer',
         ];
     }
 

@@ -20,7 +20,7 @@ class ReservationService
     {
         $book->refresh();
         $readyCount = $this->readyCount($book);
-        $slots = max(0, $book->copies_available - $readyCount);
+        $slots = max(0, $book->available_copies - $readyCount);
 
         if ($slots === 0) {
             return;

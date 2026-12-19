@@ -30,7 +30,7 @@ Route::resource('books', BookController::class)->only(['index']);
 Route::get('/categories', [CategoryController::class, 'index'])
     ->name('categories.index');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'member'])->group(function () {
     Route::get('/my-library', [MyLibraryController::class, 'index'])->name('my-library');
     Route::post('/books/{book}/borrow', [LoanController::class, 'borrow'])->name('books.borrow');
     Route::post('/loans/{loan}/renew', [LoanController::class, 'renew'])->name('loans.renew');
@@ -44,8 +44,10 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
+    Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard.legacy');
     Route::post('/admin/loans/{loan}/return', [LoanController::class, 'adminReturn'])->name('admin.loans.return');
+    Route::post('/books/{book}/copies', [BookController::class, 'addCopies'])->name('books.copies');
     Route::resource('books', BookController::class)->except(['index', 'show']);
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Library System')</title>
     <link rel="stylesheet" href="{{ asset('css/pico.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/library.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/library.css') }}?v={{ filemtime(public_path('css/library.css')) }}">
 </head>
 
 <body>
@@ -21,13 +21,20 @@
                 <span class="nav-heading">Library</span>
                 <a class="{{ request()->routeIs('books.index', 'books.show') ? 'active' : '' }}" href="{{ route('books.index') }}">Books</a>
                 <a class="{{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Categories</a>
-                <a class="{{ request()->is('my-library') ? 'active' : '' }}" href="{{ url('/my-library') }}">My Library</a>
-                <a class="{{ request()->is('reservations*') ? 'active' : '' }}" href="{{ url('/reservations') }}">Reservations</a>
+                @auth
+                    @unless (auth()->user()->isAdmin())
+                        <a class="{{ request()->routeIs('my-library') ? 'active' : '' }}" href="{{ route('my-library') }}">My Library</a>
+                        <a class="{{ request()->routeIs('reservations.*') ? 'active' : '' }}" href="{{ route('reservations.index') }}">Reservations</a>
+                    @endunless
+                @else
+                    <a href="{{ route('my-library') }}">My Library</a>
+                    <a href="{{ route('reservations.index') }}">Reservations</a>
+                @endauth
 
                 @auth
                     @if (auth()->user()->isAdmin())
                         <span class="nav-heading nav-heading-spaced">Admin</span>
-                        <a class="{{ request()->is('admin/dashboard') ? 'active' : '' }}" href="{{ url('/admin/dashboard') }}">Dashboard</a>
+                        <a class="{{ request()->routeIs('admin.dashboard*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
                         <a class="{{ request()->routeIs('books.create') ? 'active' : '' }}" href="{{ route('books.create') }}">Add Book</a>
                         <a class="{{ request()->routeIs('admin.admins*') ? 'active' : '' }}" href="{{ route('admin.admins') }}">Manage Admins</a>
                     @endif
@@ -49,7 +56,7 @@
         </aside>
 
         <div class="page-column">
-            <header class="topbar">
+            <header class="topbar {{ request()->routeIs('categories.index') ? 'topbar-categories' : '' }}">
                 <div>
                     <h1>@yield('page-title', 'Library')</h1>
                     @hasSection('subtitle')
@@ -62,6 +69,9 @@
             <main class="page-content">
                 @if (session('success'))
                     <div class="alert-success" role="status">{{ session('success') }}</div>
+                @endif
+                @if (session('warning'))
+                    <div class="alert-error" role="status">{{ session('warning') }}</div>
                 @endif
                 @if ($errors->has('loan'))
                     <div class="alert-error" role="alert">{{ $errors->first('loan') }}</div>
@@ -79,6 +89,24 @@
             </main>
         </div>
     </div>
+    <script>
+        document.querySelectorAll('[data-copy-dialog-open]').forEach((button) => {
+            button.addEventListener('click', () => {
+                document.getElementById(button.dataset.copyDialogOpen).showModal();
+            });
+        });
+
+        document.querySelectorAll('[data-copy-dialog-close]').forEach((button) => {
+            button.addEventListener('click', () => button.closest('dialog').close());
+        });
+
+        document.querySelectorAll('.copy-dialog').forEach((dialog) => {
+            if (dialog.dataset.openOnLoad === 'true') dialog.showModal();
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+        });
+    </script>
 </body>
 
 </html>

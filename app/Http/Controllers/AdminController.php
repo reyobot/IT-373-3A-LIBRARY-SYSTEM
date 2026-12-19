@@ -17,6 +17,10 @@ class AdminController extends Controller
             ->whereNull('returned_at')
             ->orderBy('due_at')
             ->get();
+        $loanRecords = Loan::with(['book', 'user'])
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->paginate(10);
         $reservationQueues = Reservation::with(['book', 'user'])
             ->whereNull('fulfilled_at')
             ->whereNull('cancelled_at')
@@ -33,7 +37,7 @@ class AdminController extends Controller
         ];
         $maxCategoryCount = max(1, (int) $categories->max('books_count'));
 
-        return view('admin.dashboard', compact('loans', 'reservationQueues', 'categories', 'stats', 'maxCategoryCount'));
+        return view('admin.dashboard', compact('loans', 'loanRecords', 'reservationQueues', 'categories', 'stats', 'maxCategoryCount'));
     }
 
     public function admins()

@@ -10,6 +10,11 @@ class MyLibraryController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->isAdmin()) {
+            return redirect()->route('admin.dashboard')
+                ->with('warning', 'Admins cannot borrow books.');
+        }
+
         $loans = Loan::with('book.category')
             ->where('user_id', auth()->id())
             ->whereNull('returned_at')

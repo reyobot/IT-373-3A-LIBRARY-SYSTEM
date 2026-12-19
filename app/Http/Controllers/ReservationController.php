@@ -13,6 +13,11 @@ class ReservationController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->isAdmin()) {
+            return redirect()->route('admin.dashboard')
+                ->with('warning', 'Admins cannot borrow books.');
+        }
+
         $reservations = Reservation::with('book')
             ->where('user_id', auth()->id())
             ->whereNull('fulfilled_at')
@@ -42,6 +47,8 @@ class ReservationController extends Controller
 
     public function store(Book $book): RedirectResponse
     {
+        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
+
         DB::transaction(function () use ($book): void {
             $lockedBook = Book::whereKey($book->id)->lockForUpdate()->firstOrFail();
             $service = app(ReservationService::class);
@@ -58,7 +65,7 @@ class ReservationController extends Controller
                 ]);
             }
 
-            if ($lockedBook->copies_available > $service->readyCount($lockedBook)) {
+            if ($lockedBook->available_copies > $service->readyCount($lockedBook)) {
                 throw ValidationException::withMessages([
                     'reservation' => 'A copy is available to borrow now.',
                 ]);
@@ -75,6 +82,7 @@ class ReservationController extends Controller
 
     public function destroy(Reservation $reservation, ReservationService $service): RedirectResponse
     {
+        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
         abort_unless($reservation->user_id === auth()->id(), 403);
 
         DB::transaction(function () use ($reservation, $service): void {

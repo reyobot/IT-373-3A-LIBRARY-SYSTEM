@@ -81,4 +81,40 @@
             </article>
         </div>
     </section>
+
+    <section class="panel table-panel loan-history">
+        <div class="panel-heading"><h2>Loan history</h2></div>
+        @if ($loanRecords->isEmpty())
+            <p class="empty-state">There are no loan records yet.</p>
+        @else
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th>Member</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($loanRecords as $loan)
+                            <tr>
+                                <td>{{ $loan->user->name }}</td>
+                                <td>{{ $loan->book->title }}</td>
+                                <td>{{ $loan->borrowed_at->format('M j, Y') }}</td>
+                                <td>{{ $loan->due_at->format('M j, Y') }}</td>
+                                <td>{{ $loan->returned_at?->format('M j, Y') ?? '—' }}</td>
+                                <td>
+                                    @if ($loan->returned_at)
+                                        <span class="status-pill status-current">Returned</span>
+                                    @elseif ($loan->overdueDays())
+                                        <span class="status-pill status-overdue">Overdue</span>
+                                    @else
+                                        <span class="status-pill status-current">Borrowed</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            {{ $loanRecords->links('pagination.library') }}
+        @endif
+    </section>
 @endsection

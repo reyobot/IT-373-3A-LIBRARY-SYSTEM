@@ -15,6 +15,7 @@ class LoanController extends Controller
 {
     public function borrow(Book $book, ReservationService $reservations): RedirectResponse
     {
+        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
         $user = auth()->user();
 
         DB::transaction(function () use ($book, $user, $reservations): void {
@@ -40,15 +41,15 @@ class LoanController extends Controller
                 ]);
             }
 
-            $unreservedCopies = $lockedBook->copies_available - $reservations->readyCount($lockedBook);
-            if ($lockedBook->copies_available < 1 || (! $userReservation && $unreservedCopies < 1)) {
+            $unreservedCopies = $lockedBook->available_copies - $reservations->readyCount($lockedBook);
+            if ($lockedBook->available_copies < 1 || (! $userReservation && $unreservedCopies < 1)) {
                 throw ValidationException::withMessages([
                     'loan' => 'No unreserved copies are currently available.',
                 ]);
             }
 
             $userReservation?->update(['fulfilled_at' => now()]);
-            $lockedBook->decrement('copies_available');
+            $lockedBook->decrement('available_copies');
             Loan::create([
                 'user_id' => $user->id,
                 'book_id' => $lockedBook->id,
@@ -64,6 +65,7 @@ class LoanController extends Controller
 
     public function renew(Loan $loan): RedirectResponse
     {
+        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
         abort_unless($loan->user_id === auth()->id(), 403);
 
         DB::transaction(function () use ($loan): void {
@@ -93,7 +95,8 @@ class LoanController extends Controller
 
     public function return(Loan $loan, ReservationService $reservations): RedirectResponse
     {
-        abort_unless($loan->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
+        abort_if(auth()->user()->isAdmin(), 403, 'Admins cannot borrow books');
+        abort_unless($loan->user_id === auth()->id(), 403);
         $this->returnLoan($loan, $reservations);
 
         return redirect()->route('my-library')->with('success', 'Book returned.');
@@ -117,10 +120,10 @@ class LoanController extends Controller
 
             $lockedBook = Book::whereKey($lockedLoan->book_id)->lockForUpdate()->firstOrFail();
             $lockedLoan->update(['returned_at' => now()]);
-            $lockedBook->increment('copies_available');
+            $lockedBook->increment('available_copies');
             $lockedBook->refresh();
             $lockedBook->update([
-                'copies_available' => min($lockedBook->copies_total, $lockedBook->copies_available),
+                'available_copies' => min($lockedBook->copies, $lockedBook->available_copies),
             ]);
             $reservations->notifyAvailable($lockedBook);
         });
