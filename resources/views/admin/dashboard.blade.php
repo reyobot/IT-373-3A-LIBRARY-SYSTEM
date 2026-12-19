@@ -108,23 +108,27 @@
                         <ul class="dashboard-admin-list">
                             @foreach ($staffUsers as $staffUser)
                                 <li>
-                                    <span class="dashboard-admin-avatar" aria-hidden="true">{{ strtoupper(substr($staffUser->name, 0, 1)) }}</span>
-                                    <span class="dashboard-admin-details">
-                                        <strong>{{ $staffUser->name }}</strong>
-                                        <small>{{ $staffUser->email }}</small>
-                                    </span>
-                                    <span class="dashboard-role-badge {{ $staffUser->isAdmin() ? 'dashboard-role-admin' : 'dashboard-role-librarian' }}">
-                                        {{ $staffUser->isAdmin() ? 'Admin' : 'Librarian' }}
-                                    </span>
-                                    @if ($staffUser->is(auth()->user()))
-                                        <span class="dashboard-current-admin">You</span>
-                                    @else
-                                        <form method="POST" action="{{ route('admin.admins.destroy', ['user' => $staffUser, 'return_to' => 'dashboard']) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="button-danger dashboard-remove-admin" type="submit" aria-label="Remove {{ $staffUser->name }} from library staff">Remove</button>
-                                        </form>
-                                    @endif
+                                    <div class="dashboard-admin-identity">
+                                        <span class="dashboard-admin-avatar" aria-hidden="true">{{ strtoupper(substr($staffUser->name, 0, 1)) }}</span>
+                                        <span class="dashboard-admin-details">
+                                            <strong>{{ $staffUser->name }}</strong>
+                                            <small>{{ $staffUser->email }}</small>
+                                        </span>
+                                    </div>
+                                    <div class="dashboard-admin-actions">
+                                        <span class="dashboard-role-badge {{ $staffUser->isAdmin() ? 'dashboard-role-admin' : 'dashboard-role-librarian' }}">
+                                            {{ $staffUser->isAdmin() ? 'Admin' : 'Librarian' }}
+                                        </span>
+                                        @if ($staffUser->is(auth()->user()))
+                                            <span class="dashboard-current-admin">You</span>
+                                        @else
+                                            <form method="POST" action="{{ route('admin.admins.destroy', ['user' => $staffUser, 'return_to' => 'dashboard']) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="button-danger dashboard-remove-admin" type="submit" aria-label="Remove {{ $staffUser->name }} from library staff">Remove</button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </li>
                             @endforeach
                         </ul>

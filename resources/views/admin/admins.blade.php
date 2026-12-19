@@ -8,6 +8,7 @@
 @section('content')
     @php($roleLabels = ['librarian' => 'Librarians', 'member' => 'Members', 'admin' => 'Admins'])
     @php($canManageRows = ($role === 'librarian' && auth()->user()->isAdmin()) || ($role === 'member' && auth()->user()->isStaff()))
+    @php($canResetPasswords = auth()->user()->isAdmin())
     @php($accountReturnParams = request()->only(['role', 'search']))
 
     <div class="admin-accounts-page">
@@ -62,7 +63,7 @@
                                 <th>{{ strtoupper(rtrim($roleLabels[$role], 's')) }}</th>
                                 <th>Status</th>
                                 <th>Last active</th>
-                                @if ($canManageRows)
+                                @if ($canManageRows || $canResetPasswords)
                                     <th>Actions</th>
                                 @endif
                             </tr>
@@ -88,10 +89,10 @@
                                         @php($lastActive = $user->last_active_at)
                                         {{ $lastActive?->isToday() ? 'Today' : ($lastActive?->isYesterday() ? 'Yesterday' : ($lastActive?->format('M j') ?? 'Never')) }}
                                     </td>
-                                    @if ($canManageRows)
+                                    @if ($canManageRows || $canResetPasswords)
                                         <td>
                                             <div class="account-row-actions">
-                                                @if (! $user->is(auth()->user()))
+                                                @if ($canManageRows && ! $user->is(auth()->user()))
                                                     <a class="button-secondary" href="{{ route('admin.accounts.edit', array_merge(['user' => $user], $accountReturnParams)) }}">Edit</a>
                                                     <form method="POST" action="{{ route('admin.accounts.status', array_merge(['user' => $user], $accountReturnParams)) }}">
                                                         @csrf
@@ -99,8 +100,27 @@
                                                         <button class="{{ $user->is_active ? 'button-danger' : 'button-primary' }}"
                                                             type="submit">{{ $user->is_active ? 'Deactivate' : 'Activate' }}</button>
                                                     </form>
-                                                @else
+                                                @elseif ($user->is(auth()->user()))
                                                     <span>You</span>
+                                                @endif
+                                                @if ($canResetPasswords && ! $user->is(auth()->user()))
+                                                    @php($passwordErrorKey = 'password.'.$user->id)
+                                                    <details class="account-password-reset"
+                                                        @if ($errors->has($passwordErrorKey)) open @endif>
+                                                        <summary aria-label="Change temporary password for {{ $user->name }}">Change password</summary>
+                                                        <form method="POST" class="account-password-reset-form"
+                                                            action="{{ route('admin.accounts.password.reset', array_merge(['user' => $user], $accountReturnParams)) }}">
+                                                            @csrf
+                                                            <input type="password" name="password[{{ $user->id }}]"
+                                                                aria-label="Temporary password for {{ $user->name }}"
+                                                                placeholder="Temporary password" autocomplete="new-password"
+                                                                minlength="8" maxlength="255" required>
+                                                            <button class="button-secondary" type="submit">Confirm</button>
+                                                            @error($passwordErrorKey)
+                                                                <small class="field-error">{{ $message }}</small>
+                                                            @enderror
+                                                        </form>
+                                                    </details>
                                                 @endif
                                             </div>
                                         </td>

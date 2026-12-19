@@ -142,7 +142,7 @@ class AdminController extends Controller
             ? $user->loans()->with(['book', 'recordedBy'])->whereNull('returned_at')->orderBy('due_at')->limit(5)->get()
             : collect();
         $loanHistory = $isMember
-            ? $user->loans()->with(['book', 'returnedBy', 'finePaidBy'])->whereNotNull('returned_at')->orderByDesc('returned_at')->limit(5)->get()
+            ? $user->loans()->with(['book', 'returnedBy', 'finePaidBy'])->whereNotNull('returned_at')->orderByDesc('returned_at')->limit(10)->get()
             : collect();
         $reservationCount = $isMember
             ? $user->reservations()->whereNull('fulfilled_at')->whereNull('cancelled_at')->count()
@@ -233,13 +233,26 @@ class AdminController extends Controller
 
     public function resetMemberPassword(Request $request, User $user): RedirectResponse
     {
-        abort_unless($request->user()->isLibrarian() && $user->role === 'member', 403);
+        $actor = $request->user();
+        $canResetPassword = ($actor->isLibrarian() && $user->role === 'member')
+            || ($actor->isAdmin() && ! $user->is($actor));
+        abort_unless($canResetPassword, 403);
 
-        $temporaryPassword = Str::password(16);
+        $passwordField = 'password.'.$user->id;
+        $temporaryPassword = $actor->isAdmin()
+            ? $request->validate([
+                $passwordField => ['required', 'string', 'min:8', 'max:255'],
+            ])['password'][$user->id]
+            : Str::password(16);
         $user->update([
             'password' => $temporaryPassword,
             'must_change_password' => true,
         ]);
+
+        if ($actor->isAdmin()) {
+            return $this->accountsRedirect($request, $user)
+                ->with('success', 'Temporary password set. The account holder must change it at next sign in.');
+        }
 
         return redirect()->route('admin.accounts.edit', ['user' => $user, 'role' => 'member'])
             ->with('success', 'Temporary password created. Share it securely; the member must change it at next sign in.')
@@ -383,7 +396,7 @@ class AdminController extends Controller
     private function canEditProfile(User $actor, User $target): bool
     {
         if ($target->role === 'member') {
-            return $actor->isLibrarian() || $actor->is($target);
+            return $actor->isStaff() || $actor->is($target);
         }
 
         return $target->isLibrarian() && $actor->isAdmin();

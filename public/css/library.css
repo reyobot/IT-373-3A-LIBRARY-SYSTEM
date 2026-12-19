@@ -1,4 +1,5 @@
 :root {
+    color-scheme: light;
     --library-red: #b3121f;
     --library-yellow: #ffc72c;
     --library-black: #111111;
@@ -300,6 +301,15 @@ input:not([type="checkbox"]):not([type="radio"])::placeholder,
 textarea::placeholder {
     color: #666;
     opacity: 1;
+}
+
+input:autofill:not([readonly]),
+input:-webkit-autofill:not([readonly]),
+input:-webkit-autofill:hover:not([readonly]),
+input:-webkit-autofill:focus:not([readonly]) {
+    -webkit-text-fill-color: #171717;
+    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+    box-shadow: 0 0 0 1000px #fff inset;
 }
 
 textarea {
@@ -1924,10 +1934,39 @@ label {
 .dashboard-admin-list li {
     display: flex;
     min-width: 0;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 7px;
+    justify-content: space-between;
+    gap: 7px 10px;
     padding: 7px 0;
     border-bottom: 1px solid var(--library-border);
+}
+
+.dashboard-admin-identity {
+    display: flex;
+    min-width: 120px;
+    flex: 1 1 120px;
+    align-items: center;
+    gap: 7px;
+}
+
+.dashboard-admin-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+}
+
+.dashboard-admin-actions > span {
+    display: inline-flex;
+    height: 24px;
+    align-items: center;
+}
+
+.dashboard-admin-actions form {
+    display: flex;
+    align-items: center;
+    margin: 0;
 }
 
 .dashboard-admin-avatar {
@@ -1997,9 +2036,14 @@ label {
 }
 
 .dashboard-remove-admin {
+    display: inline-flex;
     width: auto !important;
+    height: 30px;
     min-height: 30px;
     padding: 4px 8px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
     font-size: 10px;
 }
 
@@ -2523,6 +2567,11 @@ label {
     vertical-align: middle;
 }
 
+.accounts-table th:last-child,
+.accounts-table td:last-child {
+    text-align: left;
+}
+
 .accounts-table thead th {
     background-color: #f5f4f0 !important;
     color: #555;
@@ -2579,12 +2628,103 @@ label {
 
 .account-row-actions {
     display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 4px;
 }
 
 .account-row-actions form {
     margin: 0;
+}
+
+.accounts-table .account-row-actions > a,
+.accounts-table .account-row-actions > form > button,
+.accounts-table .account-row-actions .account-password-reset > summary {
+    height: 34px;
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 11px;
+}
+
+.account-password-reset {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    height: 34px;
+    align-items: center;
+    align-self: center;
+    margin: 0;
+}
+
+.account-password-reset > summary {
+    display: inline-flex;
+    height: 34px;
+    min-height: 34px;
+    align-items: center;
+    padding: 6px 8px;
+    border: 1px solid var(--library-black);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--library-black);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.account-password-reset > summary::marker {
+    content: "";
+}
+
+.account-password-reset > summary::-webkit-details-marker {
+    display: none;
+}
+
+.account-password-reset[open] {
+    z-index: 5;
+}
+
+.account-password-reset-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.account-password-reset[open] > .account-password-reset-form {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+    padding: 8px;
+    border: 1px solid var(--library-border);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+
+.account-password-reset-form input {
+    width: 150px;
+    min-width: 120px;
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 12px;
+}
+
+.account-password-reset-form button {
+    height: 36px;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 11px;
+}
+
+.account-password-reset-form .field-error {
+    flex-basis: 100%;
 }
 
 .account-row-actions .button-danger {
@@ -2786,6 +2926,10 @@ label {
     align-content: start;
 }
 
+.member-profile-right > * {
+    margin: 0;
+}
+
 .profile-card {
     min-width: 0;
     overflow: hidden;
@@ -2814,11 +2958,15 @@ label {
     font-weight: 700;
 }
 
-.account-details-card form {
+.account-details-card > form {
     display: grid;
     gap: 4px;
     margin: 0;
     padding: 14px 16px 16px;
+}
+
+.account-history-embedded {
+    border-top: 1px solid var(--library-border);
 }
 
 .account-details-card label {
@@ -3017,6 +3165,7 @@ label {
 .profile-stat-card {
     display: grid;
     min-width: 0;
+    margin: 0;
     gap: 3px;
     padding: 12px;
     border-bottom: 2px solid var(--library-yellow);
@@ -3061,6 +3210,12 @@ label {
 
 .profile-loan-list {
     display: grid;
+}
+
+.profile-loan-history-list {
+    max-height: 400px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .profile-loan-row {
@@ -3210,7 +3365,7 @@ label {
 }
 
 @media (max-width: 560px) {
-    .account-details-card form {
+    .account-details-card > form {
         padding: 12px;
     }
 

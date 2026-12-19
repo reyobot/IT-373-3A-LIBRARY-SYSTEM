@@ -80,6 +80,71 @@
                         <p class="profile-readonly-note">View only. Librarians can edit member details.</p>
                     @endif
                 </form>
+
+                @if ($isMember)
+                    <section class="profile-card profile-loans-card account-history-embedded">
+                        <header class="profile-card-header">
+                            <h2>Loan history</h2>
+                            <a href="{{ $historyUrl }}">View all</a>
+                        </header>
+                        <div class="profile-loan-list profile-loan-history-list" role="region"
+                            aria-label="Recent loan history" tabindex="0">
+                            @forelse ($loanHistory as $loan)
+                                @php($lateDays = $loan->lateDays())
+                                <article class="profile-loan-row profile-history-row">
+                                    <span class="profile-book-thumbnail">
+                                        @if ($loan->book->cover)
+                                            <img src="{{ \Illuminate\Support\Str::startsWith($loan->book->cover, ['http://', 'https://']) ? $loan->book->cover : asset('storage/'.$loan->book->cover) }}"
+                                                alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove();">
+                                            <span class="profile-cover-fallback" hidden aria-hidden="true">{{ strtoupper(substr($loan->book->title, 0, 1)) }}</span>
+                                        @else
+                                            <span aria-hidden="true">{{ strtoupper(substr($loan->book->title, 0, 1)) }}</span>
+                                        @endif
+                                    </span>
+                                    <div class="profile-loan-details">
+                                        <strong>{{ $loan->book->title }}</strong>
+                                        <small>
+                                            Returned {{ $loan->returned_at->format('M j, Y') }}
+                                            · received by
+                                            @if ($loan->returnedBy?->isLibrarian())
+                                                {{ $loan->returnedBy->name }}
+                                            @elseif ($loan->returnedBy?->isStaff())
+                                                {{ $loan->returnedBy->name }} (staff)
+                                            @elseif ($loan->returnedBy)
+                                                Self-service
+                                            @else
+                                                —
+                                            @endif
+                                        </small>
+                                    </div>
+                                    <div class="profile-history-status">
+                                        @if ($lateDays === 0)
+                                            <span class="profile-loan-status status-current">On time</span>
+                                        @elseif ($loan->fine_paid_at)
+                                            <span class="profile-loan-status status-current">Late · fine paid</span>
+                                        @else
+                                            <span class="profile-loan-status status-overdue">
+                                                Late {{ $lateDays }} {{ \Illuminate\Support\Str::plural('day', $lateDays) }}
+                                                · ₱{{ number_format($loan->fineAtReturn(), 2) }} due
+                                            </span>
+                                        @endif
+                                        @if ($loan->fine_paid_at)
+                                            <small>Paid {{ $loan->fine_paid_at->format('M j, Y') }}</small>
+                                        @elseif ($canManageMemberActions && $lateDays > 0)
+                                            <form method="POST"
+                                                action="{{ route('admin.accounts.loans.fine', ['user' => $user, 'loan' => $loan]) }}">
+                                                @csrf
+                                                <button class="button-secondary profile-pay-fine-button" type="submit">Mark fine paid</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </article>
+                            @empty
+                                <p class="profile-empty-message">No returned loans yet.</p>
+                            @endforelse
+                        </div>
+                    </section>
+                @endif
             </section>
 
             @if ($canManageMemberActions)
@@ -211,67 +276,6 @@
                     </div>
                 </section>
 
-                <section class="panel profile-card profile-loans-card">
-                    <header class="profile-card-header">
-                        <h2>Loan history</h2>
-                        <a href="{{ $historyUrl }}">View all</a>
-                    </header>
-                    <div class="profile-loan-list">
-                        @forelse ($loanHistory as $loan)
-                            @php($lateDays = $loan->lateDays())
-                            <article class="profile-loan-row profile-history-row">
-                                <span class="profile-book-thumbnail">
-                                    @if ($loan->book->cover)
-                                        <img src="{{ \Illuminate\Support\Str::startsWith($loan->book->cover, ['http://', 'https://']) ? $loan->book->cover : asset('storage/'.$loan->book->cover) }}"
-                                            alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove();">
-                                        <span class="profile-cover-fallback" hidden aria-hidden="true">{{ strtoupper(substr($loan->book->title, 0, 1)) }}</span>
-                                    @else
-                                        <span aria-hidden="true">{{ strtoupper(substr($loan->book->title, 0, 1)) }}</span>
-                                    @endif
-                                </span>
-                                <div class="profile-loan-details">
-                                    <strong>{{ $loan->book->title }}</strong>
-                                    <small>
-                                        Returned {{ $loan->returned_at->format('M j, Y') }}
-                                        · received by
-                                        @if ($loan->returnedBy?->isLibrarian())
-                                            {{ $loan->returnedBy->name }}
-                                        @elseif ($loan->returnedBy?->isStaff())
-                                            {{ $loan->returnedBy->name }} (staff)
-                                        @elseif ($loan->returnedBy)
-                                            Self-service
-                                        @else
-                                            —
-                                        @endif
-                                    </small>
-                                </div>
-                                <div class="profile-history-status">
-                                    @if ($lateDays === 0)
-                                        <span class="profile-loan-status status-current">On time</span>
-                                    @elseif ($loan->fine_paid_at)
-                                        <span class="profile-loan-status status-current">Late · fine paid</span>
-                                    @else
-                                        <span class="profile-loan-status status-overdue">
-                                            Late {{ $lateDays }} {{ \Illuminate\Support\Str::plural('day', $lateDays) }}
-                                            · ₱{{ number_format($loan->fineAtReturn(), 2) }} due
-                                        </span>
-                                    @endif
-                                    @if ($loan->fine_paid_at)
-                                        <small>Paid {{ $loan->fine_paid_at->format('M j, Y') }}</small>
-                                    @elseif ($canManageMemberActions && $lateDays > 0)
-                                        <form method="POST"
-                                            action="{{ route('admin.accounts.loans.fine', ['user' => $user, 'loan' => $loan]) }}">
-                                            @csrf
-                                            <button class="button-secondary profile-pay-fine-button" type="submit">Mark fine paid</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </article>
-                        @empty
-                            <p class="profile-empty-message">No returned loans yet.</p>
-                        @endforelse
-                    </div>
-                </section>
             @endif
         </div>
     </div>

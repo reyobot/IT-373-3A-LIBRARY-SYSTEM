@@ -398,13 +398,19 @@ class LibrarySystemTest extends TestCase
         $this->actingAs($admin)->get(route('admin.accounts.edit', ['user' => $member]))
             ->assertOk()
             ->assertSee('Member profile')
-            ->assertDontSee('Save changes')
+            ->assertSee('Save changes')
             ->assertDontSee('Reset password');
         $this->patch(route('admin.accounts.update', $member), [
-            'name' => 'Admin Cannot Edit',
+            'name' => 'Admin Updated Member',
             'email' => $member->email,
-        ])->assertForbidden();
-        $this->assertSame('Updated Member', $member->fresh()->name);
+            'phone' => '0917 111 1111',
+            'course' => 'BSCS',
+            'section' => '4B',
+        ])->assertRedirect(route('admin.accounts', ['role' => 'member']));
+        $this->assertSame('Admin Updated Member', $member->fresh()->name);
+        $this->assertSame('0917 111 1111', $member->fresh()->phone);
+        $this->assertSame('BSCS', $member->fresh()->course);
+        $this->assertSame('4B', $member->fresh()->section);
         $this->patch(route('admin.accounts.status', ['user' => $member, 'role' => 'member']))
             ->assertRedirect(route('admin.accounts', ['role' => 'member']));
         $this->assertTrue($member->fresh()->is_active);
@@ -470,10 +476,13 @@ class LibrarySystemTest extends TestCase
         ]);
         Reservation::create(['user_id' => $member->id, 'book_id' => $this->makeBook()->id]);
 
+        $historyBooks = [];
         foreach (range(1, 10) as $number) {
+            $historyBook = $this->makeBook();
+            $historyBooks[] = $historyBook;
             Loan::create([
                 'user_id' => $member->id,
-                'book_id' => $this->makeBook()->id,
+                'book_id' => $historyBook->id,
                 'borrowed_at' => today()->subDays($number + 10),
                 'due_at' => today()->subDays($number + 5),
                 'returned_at' => today()->subDays($number + 4),
@@ -491,7 +500,10 @@ class LibrarySystemTest extends TestCase
             ->assertSee('Ana Librarian')
             ->assertSee('Fines due')
             ->assertSee('Loan history')
-            ->assertSee('View all');
+            ->assertSee('View all')
+            ->assertSee('profile-loan-history-list', false)
+            ->assertSee($historyBooks[8]->title)
+            ->assertDontSee($historyBooks[9]->title);
 
         $this->get(route('admin.accounts.loans', ['user' => $member, 'role' => 'member']))
             ->assertOk()
@@ -520,6 +532,57 @@ class LibrarySystemTest extends TestCase
         $this->post(route('logout'));
         $this->post(route('login.store'), ['email' => $member->email, 'password' => $temporaryPassword])
             ->assertRedirect(route('password.change'));
+    }
+
+    public function test_admin_can_reset_other_accounts_but_not_their_own_password(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $otherAdmin = User::factory()->create(['role' => 'admin']);
+        $librarian = User::factory()->create(['role' => 'librarian']);
+        $member = User::factory()->create(['role' => 'member']);
+
+        $this->actingAs($admin)->get(route('admin.accounts', ['role' => 'admin']))
+            ->assertOk()
+            ->assertSee($otherAdmin->name)
+            ->assertSee('Change password')
+            ->assertSee('type="password"', false)
+            ->assertSee('You');
+
+        $this->actingAs($librarian)->post(route('admin.accounts.password.reset', [
+            'user' => $otherAdmin,
+            'role' => 'admin',
+        ]))->assertForbidden();
+
+        $originalMemberPassword = $member->password;
+        $this->actingAs($admin)->post(route('admin.accounts.password.reset', [
+            'user' => $member,
+            'role' => 'member',
+        ]), [
+            'password' => [$member->id => 'short'],
+        ])->assertSessionHasErrors('password.'.$member->id);
+        $this->assertSame($originalMemberPassword, $member->fresh()->password);
+
+        foreach ([$otherAdmin, $librarian, $member] as $account) {
+            $this->actingAs($admin)->post(route('admin.accounts.password.reset', [
+                'user' => $account,
+                'role' => $account->role,
+            ]), [
+                'password' => [$account->id => 'Temporary-pass-'.$account->id],
+            ])
+                ->assertRedirect(route('admin.accounts', ['role' => $account->role]))
+                ->assertSessionHas('success', 'Temporary password set. The account holder must change it at next sign in.')
+                ->assertSessionMissing('password');
+
+            $this->assertTrue(Hash::check('Temporary-pass-'.$account->id, $account->fresh()->password));
+            $this->assertTrue($account->fresh()->must_change_password);
+        }
+
+        $adminPassword = $admin->fresh()->password;
+        $this->actingAs($admin)->post(route('admin.accounts.password.reset', [
+            'user' => $admin,
+            'role' => 'admin',
+        ]))->assertForbidden();
+        $this->assertSame($adminPassword, $admin->fresh()->password);
     }
 
     public function test_admin_return_records_the_staff_member_who_received_the_book(): void
