@@ -2,51 +2,325 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Loan;
 use App\Models\Reservation;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request): View
     {
-        $loans = Loan::with(['book', 'user'])
-            ->whereNull('returned_at')
-            ->orderBy('due_at')
-            ->get();
-        $loanRecords = Loan::with(['book', 'user'])
+        abort_unless($request->user()->isAdmin(), 403);
+        $filters = $this->validateLoanFilters($request, true);
+        $loans = $this->filteredLoans($filters)
             ->orderByDesc('borrowed_at')
             ->orderByDesc('id')
-            ->paginate(10);
-        $reservationQueues = Reservation::with(['book', 'user'])
-            ->whereNull('fulfilled_at')
-            ->whereNull('cancelled_at')
+            ->paginate(15)
+            ->withQueryString();
+        $reservationQueues = Reservation::with(['book', 'member'])
+            ->whereIn('status', ['pending', 'approved'])
             ->orderBy('book_id')
-            ->orderBy('id')
+            ->orderBy('created_at')
             ->get()
             ->groupBy('book_id');
         $categories = Category::withCount('books')->orderBy('name')->get();
         $staffUsers = User::whereIn('role', ['admin', 'librarian', 'staff'])->orderBy('name')->get();
+        $librarians = User::whereIn('role', ['librarian', 'staff'])->orderBy('name')->get();
+        $recordedCounts = Loan::query()
+            ->selectRaw('recorded_by, COUNT(*) AS loan_count')
+            ->groupBy('recorded_by')
+            ->pluck('loan_count', 'recorded_by');
+        $receivedCounts = Loan::query()
+            ->whereNotNull('returned_at')
+            ->whereNotNull('received_by')
+            ->selectRaw('received_by, COUNT(*) AS return_count')
+            ->groupBy('received_by')
+            ->pluck('return_count', 'received_by');
+        $overdueCounts = Loan::query()
+            ->whereNull('returned_at')
+            ->whereDate('due_at', '<', today())
+            ->selectRaw('recorded_by, COUNT(*) AS overdue_count')
+            ->groupBy('recorded_by')
+            ->pluck('overdue_count', 'recorded_by');
+        $librarianStats = $librarians->map(fn (User $librarian): array => [
+            'user' => $librarian,
+            'recorded' => (int) $recordedCounts->get($librarian->id, 0),
+            'received' => (int) $receivedCounts->get($librarian->id, 0),
+            'overdue' => (int) $overdueCounts->get($librarian->id, 0),
+        ]);
+        $tabCounts = [
+            'all' => Loan::count(),
+            'active' => Loan::whereNull('returned_at')->count(),
+            'overdue' => Loan::whereNull('returned_at')->whereDate('due_at', '<', today())->count(),
+            'returned' => Loan::whereNotNull('returned_at')->count(),
+        ];
         $stats = [
             'books' => Book::count(),
-            'categories' => $categories->count(),
-            'borrowed' => $loans->count(),
-            'borrowed_members' => $loans->pluck('user_id')->unique()->count(),
-            'overdue' => $loans->filter(fn (Loan $loan) => $loan->overdueDays() > 0)->count(),
+            'active_loans' => Loan::whereNull('returned_at')->count(),
+            'overdue_loans' => Loan::whereNull('returned_at')->whereDate('due_at', '<', today())->count(),
             'members' => User::where('role', 'member')->count(),
-            'admins' => User::where('role', 'admin')->count(),
             'librarians' => User::whereIn('role', ['librarian', 'staff'])->count(),
         ];
         $maxCategoryCount = max(1, (int) $categories->max('books_count'));
 
-        return view('admin.dashboard', compact('loans', 'loanRecords', 'reservationQueues', 'categories', 'staffUsers', 'stats', 'maxCategoryCount'));
+        return view('admin.dashboard', compact(
+            'loans',
+            'reservationQueues',
+            'categories',
+            'staffUsers',
+            'librarians',
+            'librarianStats',
+            'stats',
+            'maxCategoryCount',
+            'filters',
+            'tabCounts',
+        ));
+    }
+
+    public function reservationsReport(Request $request): View
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(['all', 'pending', 'approved', 'rejected', 'cancelled', 'expired', 'fulfilled'])],
+            'search' => ['nullable', 'string', 'max:100'],
+            'requested_on' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $reservations = Reservation::query()
+            ->with(['member', 'book', 'decidedBy', 'borrow'])
+            ->when(($filters['status'] ?? 'all') !== 'all', fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereHas('member', fn ($memberQuery) => $memberQuery
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")
+                ->orWhere('id', 'like', "%{$search}%")))
+            ->when($filters['requested_on'] ?? null, fn ($query, $date) => $query->whereDate('created_at', $date))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.reservations', compact('reservations', 'filters'));
+    }
+
+    public function librarianDashboard(Request $request): View
+    {
+        $librarian = $request->user();
+        abort_unless($librarian->isLibrarian(), 403);
+
+        $filters = $this->validateLoanFilters($request, false);
+        $activeStatus = $request->validate([
+            'active_status' => ['nullable', Rule::in(['all', 'overdue', 'due-soon'])],
+        ])['active_status'] ?? 'all';
+        $borrowedLoans = Loan::forLibrarian($librarian)
+            ->with(['member', 'book', 'recordedBy', 'receivedBy'])
+            ->whereNull('returned_at');
+        $borrowedLoans = $this->applyLoanFilters($borrowedLoans, $filters, false);
+
+        if ($activeStatus === 'overdue') {
+            $borrowedLoans->whereDate('due_at', '<', today());
+        } elseif ($activeStatus === 'due-soon') {
+            $borrowedLoans->whereDate('due_at', '>=', today())
+                ->whereDate('due_at', '<=', today()->addDays(3));
+        }
+
+        $borrowedLoans = $borrowedLoans->orderBy('due_at')
+            ->orderByDesc('borrowed_at')
+            ->paginate(15, ['*'], 'loans_page')
+            ->withQueryString();
+        $loanHistory = $this->applyLoanFilters(
+            Loan::forLibrarian($librarian)->with(['member', 'book', 'recordedBy', 'receivedBy']),
+            $filters,
+            true,
+        )->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'history_page')
+            ->withQueryString();
+        $stats = [
+            'recorded_today' => Loan::forLibrarian($librarian)->whereDate('borrowed_at', today())->count(),
+            'active_loans' => Loan::forLibrarian($librarian)->whereNull('returned_at')->count(),
+            'overdue_loans' => Loan::forLibrarian($librarian)
+                ->whereNull('returned_at')
+                ->whereDate('due_at', '<', today())
+                ->count(),
+            'returns_received' => Loan::where('received_by', $librarian->id)
+                ->whereBetween('returned_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->count(),
+            'pending_reservations' => Reservation::pending()->count(),
+        ];
+        $pendingReservations = Reservation::with(['member', 'book'])
+            ->pending()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(15)
+            ->get();
+        $firstPendingByBook = Reservation::query()
+            ->pending()
+            ->whereIn('book_id', $pendingReservations->pluck('book_id')->unique())
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'book_id'])
+            ->groupBy('book_id')
+            ->map(fn ($queue) => $queue->first()->id);
+
+        foreach ($pendingReservations as $reservation) {
+            $reservation->can_approve = (int) $firstPendingByBook->get($reservation->book_id) === $reservation->id;
+        }
+        $tabCounts = [
+            'all' => Loan::forLibrarian($librarian)->whereNull('returned_at')->count(),
+            'overdue' => Loan::forLibrarian($librarian)->whereNull('returned_at')->whereDate('due_at', '<', today())->count(),
+            'due-soon' => Loan::forLibrarian($librarian)->whereNull('returned_at')
+                ->whereDate('due_at', '>=', today())
+                ->whereDate('due_at', '<=', today()->addDays(3))
+                ->count(),
+        ];
+
+        return view('librarian.dashboard', compact(
+            'librarian',
+            'filters',
+            'activeStatus',
+            'borrowedLoans',
+            'loanHistory',
+            'stats',
+            'tabCounts',
+            'pendingReservations',
+        ));
+    }
+
+    public function librarianLoans(Request $request, User $librarian): View
+    {
+        abort_unless($librarian->isLibrarian(), 404);
+        $filters = $this->validateLoanFilters($request, false);
+        $loans = $this->applyLoanFilters(
+            Loan::forLibrarian($librarian)->with(['member', 'book', 'recordedBy', 'receivedBy']),
+            $filters,
+            true,
+        )->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.librarian-loans', compact('librarian', 'loans', 'filters'));
+    }
+
+    public function exportLoans(Request $request): StreamedResponse
+    {
+        $filters = $this->validateLoanFilters($request, true);
+        $loans = $this->filteredLoans($filters)
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->lazy(500);
+
+        return response()->streamDownload(function () use ($loans): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Member', 'Member number', 'Book', 'Borrowed', 'Due', 'Returned', 'Status', 'Recorded by', 'Received by', 'Fine']);
+
+            foreach ($loans as $loan) {
+                fputcsv($output, [
+                    $loan->member->name,
+                    sprintf('LIB-%04d', $loan->member_id),
+                    $loan->book->title,
+                    $loan->borrowed_at->toDateTimeString(),
+                    $loan->due_at->toDateTimeString(),
+                    $loan->returned_at?->toDateTimeString() ?? '',
+                    $loan->statusLabel(),
+                    $loan->recordedBy->name,
+                    $loan->receivedBy?->name ?? '',
+                    number_format($loan->returned_at ? $loan->fineAtReturn() : $loan->fine(), 2, '.', ''),
+                ]);
+            }
+
+            fclose($output);
+        }, 'loans-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateLoanFilters(Request $request, bool $includeLibrarian): array
+    {
+        $rules = [
+            'status' => ['nullable', Rule::in(['all', 'active', 'overdue', 'returned'])],
+            'search' => ['nullable', 'string', 'max:100'],
+            'borrow_date' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        if ($includeLibrarian) {
+            $rules['librarian'] = [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(fn (Builder $query) => $query->whereIn('role', ['librarian', 'staff'])),
+            ];
+        }
+
+        return $request->validate($rules);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function filteredLoans(array $filters): Builder
+    {
+        return $this->applyLoanFilters(
+            Loan::with(['member', 'book', 'recordedBy', 'receivedBy']),
+            $filters,
+            true,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyLoanFilters(Builder $query, array $filters, bool $includeStatus): Builder
+    {
+        if ($includeStatus && isset($filters['status'])) {
+            if ($filters['status'] === 'active') {
+                $query->whereNull('returned_at')->whereDate('due_at', '>=', today());
+            } elseif ($filters['status'] === 'overdue') {
+                $query->whereNull('returned_at')->whereDate('due_at', '<', today());
+            } elseif ($filters['status'] === 'returned') {
+                $query->whereNotNull('returned_at');
+            }
+        }
+
+        if (isset($filters['librarian'])) {
+            $query->where('recorded_by', $filters['librarian']);
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $memberNumber = preg_replace('/^LIB-/i', '', $search);
+            $query->whereHas('member', function (Builder $memberQuery) use ($search, $memberNumber): void {
+                $memberQuery->where(function (Builder $details) use ($search, $memberNumber): void {
+                    $details->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                    if ($memberNumber !== '' && ctype_digit($memberNumber)) {
+                        $details->orWhere('id', (int) $memberNumber);
+                    }
+                });
+            });
+        }
+
+        if (isset($filters['borrow_date'])) {
+            $query->whereDate('borrowed_at', $filters['borrow_date']);
+        }
+
+        return $query;
+    }
+
+    public function auditTrail(): View
+    {
+        $auditLogs = AuditLog::with('actor')->orderByDesc('id')->paginate(30);
+
+        return view('admin.audit-trail', compact('auditLogs'));
     }
 
     public function accounts(Request $request): View
@@ -90,7 +364,7 @@ class AdminController extends Controller
             'temporary_password' => ['required', 'string', 'min:8', 'max:255'],
         ]);
 
-        User::create([
+        $librarian = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['temporary_password'],
@@ -98,6 +372,7 @@ class AdminController extends Controller
             'is_active' => true,
             'must_change_password' => true,
         ]);
+        AuditLog::record($request->user(), 'Librarian created', "Created librarian account for {$librarian->name}.", $librarian);
 
         return redirect()->route('admin.accounts', ['role' => 'librarian'])
             ->with('success', "{$data['name']} has been added as a librarian.");
@@ -142,13 +417,13 @@ class AdminController extends Controller
             ? $user->loans()->with(['book', 'recordedBy'])->whereNull('returned_at')->orderBy('due_at')->limit(5)->get()
             : collect();
         $loanHistory = $isMember
-            ? $user->loans()->with(['book', 'returnedBy', 'finePaidBy'])->whereNotNull('returned_at')->orderByDesc('returned_at')->limit(10)->get()
+            ? $user->loans()->with(['book', 'receivedBy', 'finePaidBy'])->whereNotNull('returned_at')->orderByDesc('returned_at')->limit(10)->get()
             : collect();
         $reservationCount = $isMember
-            ? $user->reservations()->whereNull('fulfilled_at')->whereNull('cancelled_at')->count()
+            ? $user->reservations()->whereIn('status', ['pending', 'approved'])->count()
             : 0;
         $latestReservation = $isMember
-            ? Reservation::with('book')->where('user_id', $user->id)->whereNull('fulfilled_at')->whereNull('cancelled_at')->latest()->first()
+            ? Reservation::with('book')->where('member_id', $user->id)->whereIn('status', ['pending', 'approved'])->latest()->first()
             : null;
         $activeFines = $isMember
             ? $user->loans()->whereNull('returned_at')->get()
@@ -203,6 +478,9 @@ class AdminController extends Controller
             'section' => ['nullable', 'string', 'max:120'],
         ]);
         $user->update($data);
+        if ($request->user()->isStaff()) {
+            AuditLog::record($request->user(), 'Account updated', "Updated account details for {$user->name}.", $user);
+        }
 
         if ($user->is($request->user()) && $user->role === 'member') {
             return redirect()->route('my-account')->with('success', 'Profile details updated.');
@@ -220,6 +498,12 @@ class AdminController extends Controller
         }
 
         $user->update(['is_active' => ! $user->is_active]);
+        AuditLog::record(
+            $request->user(),
+            $user->is_active ? 'Account activated' : 'Account deactivated',
+            ($user->is_active ? 'Activated' : 'Deactivated')." account for {$user->name}.",
+            $user
+        );
 
         $message = $user->is_active ? 'Account activated.' : 'Account deactivated.';
 
@@ -248,6 +532,7 @@ class AdminController extends Controller
             'password' => $temporaryPassword,
             'must_change_password' => true,
         ]);
+        AuditLog::record($actor, 'Password reset', "Set a temporary password for {$user->name}; the password itself was not recorded.", $user);
 
         if ($actor->isAdmin()) {
             return $this->accountsRedirect($request, $user)
@@ -264,16 +549,22 @@ class AdminController extends Controller
         abort_unless(
             $request->user()->isLibrarian()
                 && $user->role === 'member'
-                && $loan->user_id === $user->id,
+                && $loan->member_id === $user->id,
             403
         );
-        abort_unless($loan->returned_at && $loan->fineAtReturn() > 0, 422, 'This loan has no returned fine to mark as paid.');
+        abort_unless($loan->returned_at && $loan->fineAtReturn() > 0, 422, 'This borrow has no returned fine to mark as paid.');
 
         if (! $loan->fine_paid_at) {
             $loan->update([
                 'fine_paid_at' => now(),
                 'fine_paid_by_id' => $request->user()->id,
             ]);
+            AuditLog::record(
+                $request->user(),
+                'Fine marked paid',
+                "Marked the returned fine paid for {$user->name}'s copy of {$loan->book->title}.",
+                $loan
+            );
         }
 
         return redirect()->route('admin.accounts.edit', ['user' => $user, 'role' => 'member'])
@@ -297,7 +588,7 @@ class AdminController extends Controller
     private function loanHistoryView(Request $request, User $user): View
     {
         $loanRecords = $user->loans()
-            ->with(['book', 'recordedBy', 'returnedBy', 'finePaidBy'])
+            ->with(['book', 'recordedBy', 'receivedBy', 'finePaidBy'])
             ->orderByDesc('borrowed_at')
             ->paginate(10)
             ->withQueryString();
@@ -330,7 +621,14 @@ class AdminController extends Controller
             return back()->withErrors(['admin' => 'The last admin account cannot be changed.']);
         }
 
+        $previousRole = $user->role;
         $user->update(['role' => $role]);
+        AuditLog::record(
+            $request->user(),
+            'Account role changed',
+            "Changed {$user->name}'s role from {$previousRole} to {$role}.",
+            $user
+        );
 
         $roleMessage = $role === 'admin' ? 'is now an admin.' : 'is now a librarian.';
 
@@ -361,6 +659,12 @@ class AdminController extends Controller
         }
 
         $user->update(['role' => 'member']);
+        AuditLog::record(
+            $request->user(),
+            'Staff access removed',
+            "Removed {$user->name}'s library staff access.",
+            $user
+        );
 
         $destination = $request->query('return_to') === 'dashboard' ? 'admin.dashboard' : 'admin.admins';
 

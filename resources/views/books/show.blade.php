@@ -4,7 +4,7 @@
 @section('subtitle', $book->category?->name ?? 'Library book')
 @section('header-actions')
     @auth
-        @if (auth()->user()->isStaff())
+        @if (auth()->user()->isAdmin())
             <div class="admin-book-actions">
                 <div id="book-admin-controls-{{ $book->id }}" class="book-admin-default-actions"
                     @if ((string) session('open_add_copies') === (string) $book->id) hidden @endif>
@@ -22,11 +22,13 @@
                 </div>
                 @include('books._copies-form', ['book' => $book])
             </div>
+        @elseif (auth()->user()->isLibrarian())
+            <a class="button-primary" href="{{ route('books.loan.create', $book) }}">Borrow</a>
         @endif
     @endauth
 @endsection
 @section('content')
-    @php($freeCopies = max(0, $book->available_copies - $book->ready_count))
+    @php($freeCopies = $book->availableToBorrow())
     <article class="book-detail">
         <div class="book-cover">
             @if ($book->cover)
@@ -62,33 +64,28 @@
             <dl>
                 <dt>ISBN</dt><dd>{{ $book->isbn ?: 'Not provided' }}</dd>
                 <dt>Category</dt><dd>{{ $book->category?->name ?? 'Uncategorized' }}</dd>
-                <dt>Copies</dt><dd>{{ $book->copies }} copies total, {{ $freeCopies }} available</dd>
+                <dt>Copies</dt><dd>{{ $book->copies }} copies total</dd>
                 <dt>Shelf location</dt><dd>{{ $book->shelf_location ?: 'Not assigned' }}</dd>
             </dl>
-            @auth
-                @if (! auth()->user()->isStaff())
-                    @if ($book->has_ready_user_reservation ?? false)
-                        <form method="POST" action="{{ route('books.borrow', $book) }}">
-                            @csrf
-                            <button type="submit">Borrow reserved copy</button>
-                        </form>
-                    @elseif ($book->has_user_reservation ?? false)
-                        <a class="button-secondary" href="{{ route('reservations.index') }}">View reservation</a>
-                    @elseif ($freeCopies > 0)
-                        <form method="POST" action="{{ route('books.borrow', $book) }}">
-                            @csrf
-                            <button type="submit">Borrow</button>
-                        </form>
-                    @else
-                        <form method="POST" action="{{ route('reservations.store', $book) }}">
-                            @csrf
-                            <button type="submit">Reserve</button>
-                        </form>
-                    @endif
-                @endif
+            @guest
+                <div class="book-detail-reservation-actions">
+                    <span class="availability-badge {{ $freeCopies ? '' : 'waiting' }}">{{ $freeCopies }} available</span>
+                    <a class="button-primary" href="{{ route('login') }}">Sign in to reserve</a>
+                </div>
             @else
-                <a class="button-primary" href="{{ route('login') }}">{{ $freeCopies ? 'Sign in to borrow' : 'Sign in to reserve' }}</a>
-            @endauth
+                @unless (auth()->user()->isStaff())
+                    <div class="book-detail-reservation-actions">
+                        <span class="availability-badge {{ $freeCopies ? '' : 'waiting' }}">{{ $freeCopies }} available</span>
+                        @php($memberReservation = $book->reservations->first())
+                        @if ($memberReservation)
+                            <button class="button-secondary" type="button" disabled>Reserved</button>
+                        @else
+                            <button class="reserve-button" type="button" data-dialog-open="reserve-book-{{ $book->id }}">Reserve</button>
+                            @include('reservations._create-dialog', ['book' => $book])
+                        @endif
+                    </div>
+                @endunless
+            @endguest
             @auth
                 @if (! auth()->user()->isStaff())
                     <form method="POST" action="{{ route('favorites.' . ($book->is_favorited ? 'destroy' : 'store'), $book) }}">

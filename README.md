@@ -9,7 +9,7 @@
 
 ## Library System
 
-The app supports category browsing and filtering, admin-only catalog management, book loans and returns, reservations, favorites, and borrower reviews.
+The app supports category browsing and filtering, staff catalog management, librarian-recorded loans and returns, reservations, favorites, and borrower reviews.
 
 Run the schema migrations and sample catalog seeders with:
 

@@ -48,7 +48,7 @@ class AuthController extends Controller
                 return redirect()->route('password.change');
             }
 
-            return redirect()->route($user->isStaff() ? 'admin.dashboard' : 'books.index');
+            return redirect()->route($user->isAdmin() ? 'admin.dashboard' : ($user->isLibrarian() ? 'librarian.dashboard' : 'books.index'));
         }
 
         return back()
@@ -69,7 +69,9 @@ class AuthController extends Controller
     public function showChangePassword(Request $request): View|RedirectResponse
     {
         if (! $request->user()->must_change_password) {
-            return redirect()->route($request->user()->isStaff() ? 'admin.dashboard' : 'books.index');
+            $user = $request->user();
+
+            return redirect()->route($user->isAdmin() ? 'admin.dashboard' : ($user->isLibrarian() ? 'librarian.dashboard' : 'books.index'));
         }
 
         return view('auth.change-password');
@@ -88,7 +90,7 @@ class AuthController extends Controller
             'last_active_at' => now(),
         ]);
 
-        return redirect()->route($user->isStaff() ? 'admin.dashboard' : 'books.index')
+        return redirect()->route($user->isAdmin() ? 'admin.dashboard' : ($user->isLibrarian() ? 'librarian.dashboard' : 'books.index'))
             ->with('success', 'Your password has been updated.');
     }
 

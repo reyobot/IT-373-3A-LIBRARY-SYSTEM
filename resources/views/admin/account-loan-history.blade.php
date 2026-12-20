@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Loan History')
-@section('page-title', 'Loan history')
+@section('title', 'Borrow History')
+@section('page-title', 'Borrow history')
 @section('subtitle', $user->name.' · all borrowing activity')
 @section('header-actions')
     <a class="button-secondary" href="{{ $backUrl }}">Back to profile</a>
@@ -51,9 +51,9 @@
                                 @endif
                             </td>
                             <td>
-                                @if ($loan->returnedBy?->isStaff())
-                                    {{ $loan->returnedBy->name }}
-                                @elseif ($loan->returnedBy)
+                                @if ($loan->receivedBy?->isStaff())
+                                    {{ $loan->receivedBy->name }}
+                                @elseif ($loan->receivedBy)
                                     Self-service
                                 @else
                                     —
@@ -77,7 +77,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="empty-state">No loan records yet.</td></tr>
+                        <tr><td colspan="7" class="empty-state">No borrow records yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

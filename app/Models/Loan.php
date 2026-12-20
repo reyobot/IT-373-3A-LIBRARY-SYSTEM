@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,17 +11,36 @@ class Loan extends Model
     protected $table = 'book_loans';
 
     protected $fillable = [
-        'user_id',
+        'member_id',
         'book_id',
         'borrowed_at',
         'due_at',
+        'notes',
         'returned_at',
         'renewal_count',
-        'recorded_by_id',
-        'returned_by_id',
+        'recorded_by',
+        'received_by',
         'fine_paid_at',
         'fine_paid_by_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $loan): void {
+            if ($loan->recorded_by) {
+                return;
+            }
+
+            $actorId = auth()->id();
+            if (! $actorId) {
+                $actorId = User::whereIn('role', ['librarian', 'staff'])->orderBy('id')->value('id');
+            }
+            if (! $actorId) {
+                $actorId = User::query()->orderBy('id')->value('id');
+            }
+            $loan->recorded_by = $actorId;
+        });
+    }
 
     protected function casts(): array
     {
@@ -33,9 +53,14 @@ class Loan extends Model
         ];
     }
 
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'member_id');
+    }
+
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->member();
     }
 
     public function book(): BelongsTo
@@ -45,12 +70,17 @@ class Loan extends Model
 
     public function recordedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'recorded_by_id');
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    public function receivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 
     public function returnedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'returned_by_id');
+        return $this->receivedBy();
     }
 
     public function finePaidBy(): BelongsTo
@@ -87,5 +117,24 @@ class Loan extends Model
     public function fineAtReturn(): int
     {
         return $this->lateDays() * 5;
+    }
+
+    public function statusLabel(): string
+    {
+        if (! $this->returned_at) {
+            return $this->overdueDays() > 0 ? 'Overdue' : 'Active';
+        }
+
+        return $this->lateDays() > 0 ? 'Returned late' : 'Returned';
+    }
+
+    public function scopeForLibrarian(Builder $query, User $librarian): Builder
+    {
+        return $query->where('recorded_by', $librarian->id);
+    }
+
+    public function scopeForMember(Builder $query, User $member): Builder
+    {
+        return $query->where('member_id', $member->id);
     }
 }

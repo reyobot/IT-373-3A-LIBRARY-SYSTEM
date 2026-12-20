@@ -3,39 +3,97 @@
 namespace App\Services;
 
 use App\Models\Book;
+use App\Models\Loan;
 use App\Models\Reservation;
+use App\Models\User;
+use App\Notifications\ReservationNotification;
+use Illuminate\Database\Eloquent\Collection;
+use LogicException;
 
 class ReservationService
 {
-    public function readyCount(Book $book): int
+    /**
+     * @return Collection<int, User>
+     */
+    public function librarians(): Collection
     {
-        return Reservation::where('book_id', $book->id)
-            ->whereNotNull('notified_at')
-            ->whereNull('fulfilled_at')
-            ->whereNull('cancelled_at')
-            ->count();
+        return User::query()
+            ->whereIn('role', ['librarian', 'staff'])
+            ->where('is_active', true)
+            ->get();
     }
 
-    public function notifyAvailable(Book $book): void
+    public function unpaidFineBalance(User $member): float
     {
-        $book->refresh();
-        $readyCount = $this->readyCount($book);
-        $slots = max(0, $book->available_copies - $readyCount);
+        return (float) $member->loans()
+            ->whereNull('fine_paid_at')
+            ->get()
+            ->sum(fn (Loan $loan) => $loan->returned_at ? $loan->fineAtReturn() : $loan->fine());
+    }
 
-        if ($slots === 0) {
+    public function releaseHold(Reservation $reservation, Book $book): void
+    {
+        if ($reservation->status !== 'approved') {
             return;
         }
 
-        $nextReservations = Reservation::where('book_id', $book->id)
-            ->whereNull('notified_at')
-            ->whereNull('fulfilled_at')
-            ->whereNull('cancelled_at')
-            ->orderBy('id')
-            ->limit($slots)
-            ->get();
+        if ($book->reserved_copies < 1) {
+            throw new LogicException("Reservation {$reservation->id} is approved without a reserved copy.");
+        }
 
-        foreach ($nextReservations as $reservation) {
-            $reservation->update(['notified_at' => now()]);
+        $book->decrement('reserved_copies');
+    }
+
+    public function notifyLibrarians(Reservation $reservation, string $event): void
+    {
+        $reservation->loadMissing(['book', 'member']);
+
+        foreach ($this->librarians() as $librarian) {
+            $librarian->notify(new ReservationNotification($reservation, $event));
+        }
+    }
+
+    public function notifyMember(Reservation $reservation, string $event): void
+    {
+        $reservation->loadMissing(['book', 'member']);
+        $reservation->member->notify(new ReservationNotification($reservation, $event));
+    }
+
+    public function notifyLibrariansCanApprove(Book $book): void
+    {
+        if ($book->availableToBorrow() < 1) {
+            return;
+        }
+
+        $nextReservation = Reservation::query()
+            ->pending()
+            ->where('book_id', $book->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->with(['book', 'member'])
+            ->first();
+
+        if ($nextReservation) {
+            $this->notifyLibrarians($nextReservation, 'ready');
+        }
+    }
+
+    public function notifyNextMember(Book $book): void
+    {
+        if ($book->availableToBorrow() < 1) {
+            return;
+        }
+
+        $nextReservation = Reservation::query()
+            ->pending()
+            ->where('book_id', $book->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->with(['book', 'member'])
+            ->first();
+
+        if ($nextReservation) {
+            $this->notifyMember($nextReservation, 'queue-advanced');
         }
     }
 }

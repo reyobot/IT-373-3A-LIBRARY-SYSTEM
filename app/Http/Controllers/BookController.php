@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookRequest;
+use App\Models\AuditLog;
 use App\Models\Book;
 use App\Models\Category;
-use App\Models\Reservation;
 use App\Services\ReservationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,8 +26,7 @@ class BookController extends Controller
 
         $query = Book::with('category')
             ->withCount([
-                'reservations as waiting_count' => fn ($query) => $query->whereNull('fulfilled_at')->whereNull('cancelled_at'),
-                'reservations as ready_count' => fn ($query) => $query->whereNotNull('notified_at')->whereNull('fulfilled_at')->whereNull('cancelled_at'),
+                'reservations as waiting_count' => fn ($query) => $query->where('status', 'pending'),
                 'reviews',
             ])
             ->withAvg('reviews', 'rating')
@@ -42,39 +41,29 @@ class BookController extends Controller
             })
             ->orderBy('title');
 
-        $readyReservationCount = fn () => Reservation::query()
-            ->selectRaw('count(*)')
-            ->whereColumn('book_reservations.book_id', 'books.id')
-            ->whereNotNull('notified_at')
-            ->whereNull('fulfilled_at')
-            ->whereNull('cancelled_at');
-
         if ($availability === 'available') {
-            $query->where('books.available_copies', '>', $readyReservationCount());
+            $query->whereColumn('books.available_copies', '>', 'books.reserved_copies');
         } elseif ($availability === 'waiting') {
-            $query->where('books.available_copies', '<=', $readyReservationCount())
-                ->whereHas('reservations', fn ($query) => $query
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'));
+            $query->whereColumn('books.available_copies', '<=', 'books.reserved_copies')
+                ->whereHas('reservations', fn ($query) => $query->where('status', 'pending'));
         } elseif ($availability === 'unavailable') {
-            $query->where('books.available_copies', '<=', $readyReservationCount())
-                ->whereDoesntHave('reservations', fn ($query) => $query
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'));
+            $query->whereColumn('books.available_copies', '<=', 'books.reserved_copies')
+                ->whereDoesntHave('reservations', fn ($query) => $query->where('status', 'pending'));
         }
 
         if ($request->user()) {
             $userId = $request->user()->id;
             $query->withCount([
                 'reservations as has_user_reservation' => fn ($query) => $query
-                    ->where('user_id', $userId)
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'),
-                'reservations as has_ready_user_reservation' => fn ($query) => $query
-                    ->where('user_id', $userId)
-                    ->whereNotNull('notified_at')
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'),
+                    ->where('member_id', $userId)
+                    ->whereIn('status', ['pending', 'approved']),
+                'reservations as has_approved_user_reservation' => fn ($query) => $query
+                    ->where('member_id', $userId)
+                    ->where('status', 'approved'),
+            ])->with([
+                'reservations' => fn ($query) => $query
+                    ->where('member_id', $userId)
+                    ->whereIn('status', ['pending', 'approved']),
             ])->withExists([
                 'favoritedBy as is_favorited' => fn ($query) => $query->where('users.id', $userId),
             ]);
@@ -103,7 +92,8 @@ class BookController extends Controller
             $data['cover'] = $request->file('cover')->store('covers', 'public');
         }
         $data['available_copies'] = $data['copies'];
-        Book::create($data);
+        $book = Book::create($data);
+        AuditLog::record($request->user(), 'Book created', "Added {$book->title} to the catalog.", $book);
 
         return redirect()->route('books.index')
             ->with('success', 'Book added.');
@@ -123,19 +113,25 @@ class BookController extends Controller
         $data = $validator->validated();
         $copiesToAdd = (int) $data['copies_to_add'];
 
-        $copyCounts = DB::transaction(function () use ($book, $copiesToAdd, $reservations): array {
+        $copyCounts = DB::transaction(function () use ($book, $copiesToAdd, $request): array {
             $lockedBook = Book::query()->lockForUpdate()->findOrFail($book->id);
             $lockedBook->increment('copies', $copiesToAdd);
             $lockedBook->increment('available_copies', $copiesToAdd);
             $lockedBook->refresh();
-            $reservations->notifyAvailable($lockedBook);
+            AuditLog::record(
+                $request->user(),
+                'Book copies added',
+                "Added {$copiesToAdd} copies of {$lockedBook->title}.",
+                $lockedBook
+            );
 
             return [
                 'title' => $lockedBook->title,
                 'copies' => $lockedBook->copies,
-                'available' => $lockedBook->available_copies,
+                'available' => $lockedBook->availableToBorrow(),
             ];
         });
+        $reservations->notifyLibrariansCanApprove($book->fresh());
 
         $copyLabel = $copiesToAdd === 1 ? 'copy' : 'copies';
 
@@ -148,8 +144,7 @@ class BookController extends Controller
     public function show(Book $book)
     {
         $book->loadCount([
-            'reservations as waiting_count' => fn ($query) => $query->whereNull('fulfilled_at')->whereNull('cancelled_at'),
-            'reservations as ready_count' => fn ($query) => $query->whereNotNull('notified_at')->whereNull('fulfilled_at')->whereNull('cancelled_at'),
+            'reservations as waiting_count' => fn ($query) => $query->where('status', 'pending'),
             'reviews',
         ]);
         $book->loadAvg('reviews', 'rating');
@@ -158,16 +153,20 @@ class BookController extends Controller
         if (request()->user()) {
             $book->loadCount([
                 'reservations as has_user_reservation' => fn ($query) => $query
-                    ->where('user_id', request()->user()->id)
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'),
+                    ->where('member_id', request()->user()->id)
+                    ->whereIn('status', ['pending', 'approved']),
             ])->loadCount([
-                'reservations as has_ready_user_reservation' => fn ($query) => $query
-                    ->where('user_id', request()->user()->id)
-                    ->whereNotNull('notified_at')
-                    ->whereNull('fulfilled_at')
-                    ->whereNull('cancelled_at'),
+                'reservations as has_approved_user_reservation' => fn ($query) => $query
+                    ->where('member_id', request()->user()->id)
+                    ->where('status', 'approved'),
             ]);
+            if (! request()->user()->isStaff()) {
+                $book->load([
+                    'reservations' => fn ($query) => $query
+                        ->where('member_id', request()->user()->id)
+                        ->whereIn('status', ['pending', 'approved']),
+                ]);
+            }
             $book->is_favorited = $book->favoritedBy()->whereKey(request()->user()->id)->exists();
         }
 
@@ -188,9 +187,9 @@ class BookController extends Controller
             $lockedBook = Book::query()->lockForUpdate()->findOrFail($book->id);
             $activeLoans = $lockedBook->loans()->whereNull('returned_at')->count();
 
-            if ($data['copies'] < $activeLoans) {
+            if ($data['copies'] < $activeLoans + $lockedBook->reserved_copies) {
                 throw ValidationException::withMessages([
-                    'copies' => 'Total copies cannot be less than the number of books currently borrowed.',
+                    'copies' => 'Total copies cannot be less than the number of books borrowed or reserved.',
                 ]);
             }
             $data['available_copies'] = $data['copies'] - $activeLoans;
@@ -202,23 +201,32 @@ class BookController extends Controller
             }
 
             $lockedBook->update($data);
+            AuditLog::record(
+                $request->user(),
+                'Book updated',
+                "Updated catalog details for {$lockedBook->title}.",
+                $lockedBook
+            );
         });
 
         return redirect()->route('books.index')
             ->with('success', 'Book updated.');
     }
 
-    public function destroy(Book $book)
+    public function destroy(Request $request, Book $book)
     {
         if ($book->loans()->whereNull('returned_at')->exists()) {
-            return back()->withErrors(['book' => 'A book with active loans cannot be deleted.']);
+            return back()->withErrors(['book' => 'A book with active borrows cannot be deleted.']);
         }
 
-        if ($book->reservations()->whereNull('fulfilled_at')->whereNull('cancelled_at')->exists()) {
+        if ($book->reservations()->whereIn('status', ['pending', 'approved'])->exists()) {
             return back()->withErrors(['book' => 'A book with active reservations cannot be deleted.']);
         }
 
-        $book->delete();
+        DB::transaction(function () use ($request, $book): void {
+            $book->delete();
+            AuditLog::record($request->user(), 'Book deleted', "Removed {$book->title} from the catalog.", $book);
+        });
 
         return redirect()->route('books.index')
             ->with('success', 'Book deleted.');

@@ -4,7 +4,7 @@
 @section('subtitle', 'Explore books by subject.')
 @section('header-actions')
     @auth
-        @if (auth()->user()->isStaff())
+        @if (auth()->user()->isAdmin())
             <form class="category-add-form category-add-header-form" method="POST" action="{{ route('categories.store') }}">
                 @csrf
                 <div class="category-add-field">

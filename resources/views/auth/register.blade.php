@@ -12,10 +12,19 @@
         <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
         @error('email')<small class="field-error">{{ $message }}</small>@enderror
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" autocomplete="new-password" required>
+        <div class="password-field">
+            <input id="password" type="password" name="password" autocomplete="new-password" required>
+            <button class="button-secondary" type="button" data-password-toggle
+                aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
         @error('password')<small class="field-error">{{ $message }}</small>@enderror
         <label for="password_confirmation">Confirm password</label>
-        <input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
+        <div class="password-field">
+            <input id="password_confirmation" type="password" name="password_confirmation"
+                autocomplete="new-password" required>
+            <button class="button-secondary" type="button" data-password-toggle
+                aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
         <button type="submit">Create account</button>
     </form>
 @endsection

@@ -20,6 +20,7 @@ class Book extends Model
         'isbn',
         'copies',
         'available_copies',
+        'reserved_copies',
         'description',
         'shelf_location',
     ];
@@ -30,6 +31,7 @@ class Book extends Model
             'year' => 'integer',
             'copies' => 'integer',
             'available_copies' => 'integer',
+            'reserved_copies' => 'integer',
         ];
     }
 
@@ -46,6 +48,11 @@ class Book extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    public function availableToBorrow(): int
+    {
+        return max(0, $this->available_copies - $this->reserved_copies);
     }
 
     public function reviews(): HasMany

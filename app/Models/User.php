@@ -54,12 +54,12 @@ class User extends Authenticatable
 
     public function loans(): HasMany
     {
-        return $this->hasMany(Loan::class);
+        return $this->hasMany(Loan::class, 'member_id');
     }
 
     public function reservations(): HasMany
     {
-        return $this->hasMany(Reservation::class);
+        return $this->hasMany(Reservation::class, 'member_id');
     }
 
     public function reviews(): HasMany

@@ -10,7 +10,7 @@
         <article class="stat-card">
             <span>Borrowed now</span>
             <strong>{{ $loans->count() }} / 5</strong>
-            <small>Maximum active loans</small>
+            <small>Maximum active borrows</small>
         </article>
         <article class="stat-card {{ $totalFine ? 'stat-card-dark' : '' }}">
             <span>Fines due</span>
@@ -20,22 +20,24 @@
     </section>
 
     <section class="panel table-panel">
-        <div class="panel-heading">
-            <h2>Currently borrowed</h2>
-        </div>
         @if ($loans->isEmpty())
-            <p class="empty-state">You have no active loans.</p>
+            <p class="empty-state">You have no active borrows.</p>
         @else
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr><th>Book</th><th>Due date</th><th>Status</th><th>Fine</th><th>Actions</th></tr>
-                    </thead>
-                    <tbody>
+            <x-data-table
+                title="Current borrows"
+                :count="$loans->count()"
+                :headers="['Member', 'Book', 'Borrowed', 'Due', 'Recorded by', 'Status', 'Fine']"
+                table-class="member-current-borrows">
                         @foreach ($loans as $loan)
                             <tr>
-                                <td><a href="{{ route('books.show', $loan->book) }}">{{ $loan->book->title }}</a></td>
-                                <td>{{ $loan->due_at->format('M j, Y') }}</td>
+                                <td><strong class="data-table-member">{{ auth()->user()->name }}</strong></td>
+                                <td><a class="data-table-book" title="{{ $loan->book->title }}" href="{{ route('books.show', $loan->book) }}">{{ $loan->book->title }}</a></td>
+                                <td>{{ $loan->borrowed_at->format('M j, Y') }}</td>
+                                <td>
+                                    {{ $loan->due_at->format('M j, Y') }}
+                                    <small>{{ $loan->overdueDays() ? 'Overdue '.$loan->overdueDays().' day(s)' : max(0, (int) today()->diffInDays($loan->due_at->copy()->startOfDay(), false)).' day(s) left' }}</small>
+                                </td>
+                                <td>{{ $loan->recordedBy->name }}</td>
                                 <td>
                                     @if ($loan->overdueDays())
                                         <span class="status-pill status-overdue">Overdue {{ $loan->overdueDays() }} day(s)</span>
@@ -44,52 +46,94 @@
                                     @endif
                                 </td>
                                 <td>₱{{ number_format($loan->fine(), 2) }}</td>
+                            </tr>
+                        @endforeach
+            </x-data-table>
+        @endif
+    </section>
+
+    <section class="panel table-panel">
+        @if ($loanHistory->isEmpty())
+            <p class="empty-state">No returned borrows yet.</p>
+        @else
+            <x-data-table
+                title="Borrow history"
+                :count="$loanHistory->total()"
+                :headers="['Member', 'Book', 'Borrowed', 'Due', 'Returned', 'Recorded by', 'Status', 'Fine']"
+                table-class="member-borrow-history"
+                :pager="$loanHistory->links('pagination.library')">
+                        @foreach ($loanHistory as $loan)
+                            @php($lateDays = $loan->lateDays())
+                            <tr>
+                                <td><strong class="data-table-member">{{ auth()->user()->name }}</strong></td>
+                                <td><span class="data-table-book" title="{{ $loan->book->title }}">{{ $loan->book->title }}</span></td>
+                                <td>{{ $loan->borrowed_at->format('M j, Y') }}</td>
+                                <td>{{ $loan->due_at->format('M j, Y') }}</td>
+                                <td>{{ $loan->returned_at->format('M j, Y') }}</td>
+                                <td>{{ $loan->recordedBy->name }}</td>
                                 <td>
-                                    <div class="table-actions">
-                                        @if ($loan->renewal_count === 0 && ! $loan->overdueDays())
-                                            <form method="POST" action="{{ route('loans.renew', $loan) }}">
-                                                @csrf
-                                                <button class="button-secondary" type="submit">Renew</button>
-                                            </form>
-                                        @endif
-                                        <form method="POST" action="{{ route('loans.return', $loan) }}">
-                                            @csrf
-                                            <button type="submit">Return</button>
-                                        </form>
-                                    </div>
+                                    @if ($lateDays === 0)
+                                        <span class="status-pill status-current">Returned on time</span>
+                                    @else
+                                        <span class="status-pill status-overdue">Returned late</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($lateDays > 0)
+                                        ₱{{ number_format($loan->fineAtReturn(), 2) }} {{ $loan->fine_paid_at ? '· Paid' : '· Due' }}
+                                    @else
+                                        —
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
+            </x-data-table>
         @endif
     </section>
 
     <section class="panel reservations-panel">
         <div class="panel-heading">
             <h2>My reservations</h2>
+            <a href="{{ route('reservations.index') }}">View all</a>
         </div>
         @forelse ($reservations as $reservation)
             <div class="reservation-row">
-                <div>
+                <span class="profile-book-thumbnail reservation-book-cover">
+                    @if ($reservation->book->cover)
+                        <img src="{{ \Illuminate\Support\Str::startsWith($reservation->book->cover, ['http://', 'https://']) ? $reservation->book->cover : asset('storage/'.$reservation->book->cover) }}"
+                            alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">
+                    @endif
+                    <span class="reservation-cover-placeholder" @if ($reservation->book->cover) hidden @endif aria-hidden="true">
+                        <small>{{ strtoupper($reservation->book->category?->name ?? 'Library') }}</small>
+                        <strong>{{ $reservation->book->title }}</strong>
+                        <span>{{ $reservation->book->author }}</span>
+                    </span>
+                </span>
+                <div class="reservation-member-details">
                     <strong>{{ $reservation->book->title }}</strong>
-                    @if ($reservation->notified_at)
-                        <span class="status-pill status-current">Ready for pickup</span>
-                    @else
-                        <small>Queue position #{{ $reservation->queue_position }}</small>
+                    <small>Requested {{ $reservation->created_at->format('M j, Y') }}</small>
+                    <span class="reservation-status reservation-status-{{ $reservation->status }}">{{ ucfirst($reservation->status) }}</span>
+                    @if ($reservation->status === 'pending' && $reservation->book->availableToBorrow() === 0 && $reservation->queue_position)
+                        <small>You are number {{ $reservation->queue_position }} in the queue.</small>
+                    @endif
+                    @if ($reservation->librarian_note)
+                        <small>Librarian note: {{ $reservation->librarian_note }}</small>
+                    @endif
+                    @if ($reservation->status === 'approved' && $reservation->pickup_until)
+                        <small>Pick up by {{ $reservation->pickup_until->format('M j, Y') }}</small>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('reservations.destroy', $reservation) }}">
-                    @csrf
-                    @method('DELETE')
-                    <button class="button-danger" type="submit">Cancel reservation</button>
-                </form>
+                @if (in_array($reservation->status, ['pending', 'approved'], true))
+                    <form method="POST" action="{{ route('reservations.destroy', $reservation) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button class="reservation-cancel-link" type="submit">Cancel reservation</button>
+                    </form>
+                @endif
             </div>
         @empty
             <p class="empty-state">You have no active reservations.</p>
         @endforelse
-        <a href="{{ route('reservations.index') }}">View all reservations</a>
     </section>
 
     <section class="panel favorites-panel">

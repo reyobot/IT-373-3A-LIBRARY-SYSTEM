@@ -3,7 +3,7 @@
 @section('page-title', $isMember ? 'Member profile' : 'Librarian profile')
 @section('subtitle', $user->name.' · account details and library activity')
 @section('header-actions')
-    <a class="button-secondary" href="{{ $backUrl }}">{{ $isOwnProfile ? 'Browse books' : 'Back to accounts' }}</a>
+    <a class="{{ $isOwnProfile ? 'button-primary' : 'button-secondary' }}" href="{{ $backUrl }}">{{ $isOwnProfile ? 'Browse books' : 'Back to accounts' }}</a>
 @endsection
 @section('content')
     <div class="member-profile-page">
@@ -84,11 +84,11 @@
                 @if ($isMember)
                     <section class="profile-card profile-loans-card account-history-embedded">
                         <header class="profile-card-header">
-                            <h2>Loan history</h2>
+                            <h2>Borrow history</h2>
                             <a href="{{ $historyUrl }}">View all</a>
                         </header>
                         <div class="profile-loan-list profile-loan-history-list" role="region"
-                            aria-label="Recent loan history" tabindex="0">
+                            aria-label="Recent borrow history" tabindex="0">
                             @forelse ($loanHistory as $loan)
                                 @php($lateDays = $loan->lateDays())
                                 <article class="profile-loan-row profile-history-row">
@@ -106,11 +106,11 @@
                                         <small>
                                             Returned {{ $loan->returned_at->format('M j, Y') }}
                                             · received by
-                                            @if ($loan->returnedBy?->isLibrarian())
-                                                {{ $loan->returnedBy->name }}
-                                            @elseif ($loan->returnedBy?->isStaff())
-                                                {{ $loan->returnedBy->name }} (staff)
-                                            @elseif ($loan->returnedBy)
+                                            @if ($loan->receivedBy?->isLibrarian())
+                                                {{ $loan->receivedBy->name }}
+                                            @elseif ($loan->receivedBy?->isStaff())
+                                                {{ $loan->receivedBy->name }} (staff)
+                                            @elseif ($loan->receivedBy)
                                                 Self-service
                                             @else
                                                 —
@@ -140,7 +140,7 @@
                                     </div>
                                 </article>
                             @empty
-                                <p class="profile-empty-message">No returned loans yet.</p>
+                                <p class="profile-empty-message">No returned borrows yet.</p>
                             @endforelse
                         </div>
                     </section>
@@ -165,11 +165,11 @@
                     <div class="profile-account-action profile-deactivate-action">
                         <div>
                             <strong>{{ $user->is_active ? 'Deactivate account' : 'Activate account' }}</strong>
-                            <p>{{ $user->is_active ? 'Block sign in. Loan history will be kept.' : 'Allow this member to sign in again.' }}</p>
+                            <p>{{ $user->is_active ? 'Block sign in. Borrow history will be kept.' : 'Allow this member to sign in again.' }}</p>
                         </div>
                         <form method="POST"
                             action="{{ route('admin.accounts.status', ['user' => $user, 'role' => 'member', 'return_to' => 'profile']) }}"
-                            onsubmit="return confirm('{{ $user->is_active ? 'Deactivate this account? Loan history will be kept.' : 'Reactivate this account?' }}')">
+                            onsubmit="return confirm('{{ $user->is_active ? 'Deactivate this account? Borrow history will be kept.' : 'Reactivate this account?' }}')">
                             @csrf
                             @method('PATCH')
                             <button class="{{ $user->is_active ? 'button-danger' : 'button-primary' }}" type="submit">
@@ -209,7 +209,7 @@
             @if ($isMember)
                 <section class="member-profile-stats" aria-label="Member activity summary">
                     <article class="panel profile-stat-card">
-                        <span>Active loans</span>
+                        <span>Active borrows</span>
                         <strong>{{ $activeLoanCount }} / 5</strong>
                         <small>Borrow limit is 5</small>
                     </article>
@@ -227,7 +227,7 @@
 
                 <section class="panel profile-card profile-loans-card">
                     <header class="profile-card-header">
-                        <h2>Current loans</h2>
+                        <h2>Current borrows</h2>
                     </header>
                     <div class="profile-loan-list">
                         @forelse ($currentLoans as $loan)
@@ -271,7 +271,7 @@
                                 @endif
                             </article>
                         @empty
-                            <p class="profile-empty-message">No active loans.</p>
+                            <p class="profile-empty-message">No active borrows.</p>
                         @endforelse
                     </div>
                 </section>

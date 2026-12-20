@@ -10,6 +10,466 @@
     --library-soft-red: #fae7e8;
 }
 
+.borrow-request-hint {
+    display: block;
+    max-width: 190px;
+    color: #555;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.loan-form-panel {
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.loan-book-summary {
+    display: flex;
+    gap: 18px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.loan-book-cover {
+    display: grid;
+    width: 96px;
+    height: 128px;
+    flex: 0 0 96px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #e8e6e1;
+    color: #555;
+    font-size: 11px;
+    text-align: center;
+}
+
+.loan-book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.loan-book-cover-placeholder {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 8px;
+    border-left: 4px solid var(--library-yellow);
+    background: var(--library-black);
+    color: var(--library-yellow);
+    font-size: 9px;
+    text-align: left;
+}
+
+.loan-book-cover-placeholder strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: inherit;
+    font-size: 11px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.loan-book-cover-placeholder small,
+.loan-book-cover-placeholder > span {
+    overflow: hidden;
+    color: inherit;
+    text-overflow: ellipsis;
+}
+
+.loan-book-cover [hidden] {
+    display: none !important;
+}
+
+.loan-book-details {
+    min-width: 0;
+}
+
+.loan-book-details h2 {
+    margin: 0 0 5px;
+}
+
+.loan-book-details p {
+    margin: 0 0 10px;
+    color: #555;
+}
+
+.loan-book-details dl,
+.receipt-details {
+    display: grid;
+    grid-template-columns: minmax(100px, 150px) minmax(0, 1fr);
+    gap: 7px 12px;
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+.loan-book-details dd,
+.receipt-details dd {
+    color: #333;
+}
+
+.loan-book-details dd,
+.receipt-details dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.loan-book-details dt,
+.receipt-details dt {
+    color: #555;
+}
+
+.record-loan-form {
+    display: grid;
+    gap: 8px;
+}
+
+.record-loan-form > input,
+.record-loan-form > select,
+.record-loan-form > textarea {
+    width: 100%;
+    margin: 0;
+}
+
+.member-search-box {
+    position: relative;
+}
+
+.member-search-box input {
+    width: 100%;
+    height: 54px;
+    min-height: 54px;
+    padding: 0 122px 0 46px;
+    margin: 0;
+    text-align: left;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.member-search-box-icon {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: #666;
+    pointer-events: none;
+}
+
+.member-search-live {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    transform: translateY(-50%);
+    border: 1px solid #d5e8da;
+    border-radius: 999px;
+    background: var(--library-soft-green);
+    color: var(--library-green);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.member-search-live > span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--library-green);
+}
+
+.record-loan-form [readonly] {
+    background: #f5f4f0 !important;
+    color: #444 !important;
+}
+
+.loan-form-help {
+    margin: 0;
+    color: #666;
+    font-size: 12px;
+}
+
+.member-search-results {
+    display: grid;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--library-border);
+    border-radius: 7px;
+    background: #fff;
+}
+
+.member-search-results .member-search-option {
+    display: flex;
+    width: 100%;
+    min-height: 64px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--library-border);
+    background: #fff;
+    color: #171717;
+    text-align: left;
+}
+
+.member-search-results .member-search-option:last-child {
+    border-bottom: 0;
+}
+
+.member-search-results .member-search-option:hover,
+.member-search-results .member-search-option:focus-visible {
+    background: #fff8dc;
+    color: #171717;
+}
+
+.member-search-option-identity,
+.member-search-option-details {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.member-search-option-identity strong {
+    overflow: hidden;
+    color: #171717;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.member-search-option-identity small,
+.member-search-option-details small {
+    color: #555;
+    font-size: 11px;
+}
+
+.member-search-option-details {
+    justify-items: end;
+    flex: 0 0 auto;
+}
+
+.selected-member-card,
+.loan-eligibility {
+    padding: 14px;
+    border: 1px solid var(--library-border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.selected-member-card > p {
+    margin: 6px 0 0;
+    color: #444;
+    font-size: 13px;
+}
+
+.selected-member-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.selected-member-heading h3,
+.loan-eligibility h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.member-number {
+    color: #666;
+    font-size: 12px;
+}
+
+.loan-eligibility ul {
+    display: grid;
+    gap: 5px;
+    margin: 9px 0 0;
+    padding-left: 20px;
+    font-size: 13px;
+}
+
+.loan-eligibility li {
+    color: #555;
+}
+
+.loan-eligibility li.loan-check-pass {
+    color: var(--library-green);
+}
+
+.loan-eligibility li.loan-check-fail {
+    color: #a20e19;
+}
+
+.record-loan-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin-top: 6px;
+}
+
+.record-loan-fields > div {
+    display: grid;
+    gap: 5px;
+    align-content: start;
+}
+
+.record-loan-fields input,
+.record-loan-fields select {
+    width: 100%;
+    margin: 0;
+}
+
+.record-loan-fields [hidden] {
+    display: none !important;
+}
+
+.record-loan-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.record-loan-actions > a,
+.record-loan-actions > button {
+    display: inline-flex;
+    min-width: 120px;
+    height: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+.record-loan-actions > button:disabled {
+    border-color: #777;
+    background: #777;
+    color: #eee;
+    cursor: not-allowed;
+}
+
+.loan-receipt {
+    max-width: 620px;
+    margin: 18px auto;
+    padding: 22px;
+    border: 1px solid var(--library-border);
+    border-top: 4px solid var(--library-yellow);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.receipt-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.receipt-check {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--library-black);
+    color: var(--library-yellow);
+    font-size: 20px;
+}
+
+.receipt-heading h2 {
+    margin: 0;
+}
+
+.receipt-heading p {
+    margin: 3px 0 0;
+    color: #666;
+    font-size: 12px;
+}
+
+.receipt-details {
+    grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.receipt-actions > a,
+.receipt-actions > button {
+    display: inline-flex;
+    width: auto !important;
+    height: 44px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 9px 16px;
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+.receipt-actions > button {
+    min-height: 44px;
+    border: 1px solid var(--library-black);
+    background: var(--library-black);
+    color: var(--library-yellow);
+}
+
+.receipt-actions > button:hover {
+    background: #292929;
+    color: #ffe083;
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .sidebar,
+    .topbar,
+    .receipt-actions,
+    .alert-success,
+    .alert-error {
+        display: none !important;
+    }
+
+    .app-shell,
+    .page-column,
+    .page-content {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    .loan-receipt {
+        max-width: none;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+    }
+}
+
 * {
     box-sizing: border-box;
 }
@@ -144,6 +604,19 @@ a {
     flex: 1;
 }
 
+.app-shell-password-change .page-column {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+}
+
+.app-shell-password-change .page-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+}
+
 .topbar {
     display: flex;
     min-height: 82px;
@@ -193,6 +666,109 @@ a {
     margin: 0;
 }
 
+.notification-menu {
+    position: relative;
+    display: flex;
+    height: 44px;
+    align-items: center;
+    align-self: center;
+    margin: 0;
+    padding: 0;
+}
+
+.notification-menu > summary {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #555;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    list-style: none;
+}
+
+.notification-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.notification-menu > summary svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.notification-menu > summary span {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: var(--library-yellow);
+    color: var(--library-black);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+}
+
+.notification-dropdown {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(360px, calc(100vw - 32px));
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--library-border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+    color: var(--library-black);
+}
+
+.notification-dropdown > strong {
+    display: block;
+    padding: 4px 6px 10px;
+}
+
+.notification-item {
+    display: grid;
+    gap: 4px;
+    padding: 10px 8px;
+    border-top: 1px solid #eee;
+    color: var(--library-black);
+    text-decoration: none;
+}
+
+.notification-item.is-unread {
+    background: #fff8dc;
+}
+
+.notification-item span,
+.notification-item small,
+.notification-empty {
+    color: #666;
+    font-size: 12px;
+}
+
+.notification-empty {
+    margin: 0;
+    padding: 12px 6px;
+}
+
 .topbar .button-primary {
     border-color: var(--library-yellow);
     background: var(--library-yellow);
@@ -209,6 +785,24 @@ a {
     width: min(1400px, 100%);
     margin: 0 auto;
     padding: 26px 28px 44px;
+}
+
+.app-shell-welcome .sidebar {
+    display: none;
+}
+
+.app-shell-welcome .page-content {
+    display: flex;
+    min-height: calc(100vh - 82px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.app-shell-welcome .welcome-panel {
+    width: min(720px, 100%);
+    max-width: 720px;
+    margin: 0;
 }
 
 .page-content h1,
@@ -664,6 +1258,50 @@ label {
     margin-top: auto;
 }
 
+.book-actions-librarian {
+    justify-content: flex-start;
+}
+
+.book-actions-librarian .book-action-buttons {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.book-actions-librarian .book-action-buttons > a.button-primary {
+    width: 100%;
+    text-align: center;
+}
+
+.book-actions-member {
+    flex-wrap: nowrap;
+}
+
+.book-actions-member .book-action-buttons {
+    min-width: 0;
+    flex: 1 1 110px;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    height: auto;
+    min-height: 44px;
+    gap: 4px;
+}
+
+.book-actions-member .availability-badge {
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 10px;
+}
+
+.book-actions-member .reserve-button {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.book-actions-member .favorite-toggle {
+    width: 40px;
+    flex-basis: 40px;
+}
+
 .availability-badge {
     flex: none;
     white-space: nowrap;
@@ -820,7 +1458,14 @@ label {
 }
 
 .favorite-toggle {
+    box-sizing: border-box;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
     min-width: 44px;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
     padding: 8px;
     background: #fff;
     color: #8a5a00;
@@ -847,7 +1492,12 @@ label {
 .book-card .button-primary,
 .book-card .button-secondary {
     min-height: 44px;
-    padding: 7px 12px;
+    padding: 6px 8px;
+}
+
+.book-actions-member .button-secondary {
+    padding: 6px 8px;
+    font-size: 13px;
 }
 
 .category-add-form {
@@ -1192,7 +1842,7 @@ label {
     height: 44px;
     min-height: 44px;
     padding: 9px 16px;
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.2;
 }
 
@@ -1691,9 +2341,9 @@ label {
 }
 
 .reservation-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 14px;
     padding: 12px 0;
     border-bottom: 1px solid var(--library-border);
@@ -1718,6 +2368,269 @@ label {
     margin: 0;
 }
 
+.reservations-panel .profile-book-thumbnail {
+    width: 56px;
+    height: 80px;
+    flex-basis: 56px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+}
+
+.reservation-cover-placeholder:not([hidden]) {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px 5px;
+    border-left: 4px solid var(--library-yellow);
+    border-radius: 4px;
+    background: linear-gradient(145deg, #173b47, #126b67);
+    color: #fff;
+    text-align: left;
+}
+
+.reservation-cover-placeholder small {
+    color: #ffe083;
+    font-size: 6px;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.reservation-cover-placeholder strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #fff;
+    font-size: 7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+}
+
+.reservation-cover-placeholder > span {
+    overflow: hidden;
+    color: #e8f4f2;
+    font-size: 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reserve-button {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 7px 12px;
+    border: 1px solid var(--library-black);
+    background: var(--library-black);
+    color: var(--library-yellow);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.reservation-cancel-link {
+    box-sizing: border-box;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--library-red);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--library-red);
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.reservation-cancel-link:hover {
+    background: #fff1f1;
+    color: #86101a;
+}
+
+.reservation-status {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 28px;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.reservation-status-pending {
+    background: #fff1bd;
+    color: #805800;
+}
+
+.reservation-status-approved {
+    background: #dff3e5;
+    color: #24643a;
+}
+
+.reservation-status-rejected {
+    background: #fbe0e2;
+    color: #a20e19;
+}
+
+.reservation-status-cancelled,
+.reservation-status-expired {
+    background: #ecebe7;
+    color: #666;
+}
+
+.reservation-status-fulfilled {
+    background: var(--library-black);
+    color: var(--library-yellow);
+}
+
+.reservation-member-details {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.reservation-member-details small {
+    color: #666;
+}
+
+.reservation-member-details a {
+    color: inherit;
+}
+
+.member-reservation-row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.member-reservation-row:last-of-type {
+    border-bottom: 0;
+}
+
+.member-reservation-row form {
+    margin: 0;
+}
+
+.reservation-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.reservation-action-button {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 9px 12px;
+}
+
+.reservation-dialog input[type="date"] {
+    width: 100%;
+}
+
+.book-detail-reservation-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.book-detail-reservation-actions form {
+    margin: 0;
+}
+
+.reservation-dialog {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding: 20px;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+    color: #1b1b1b;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, .28);
+}
+
+.reservation-dialog::backdrop {
+    background: rgba(0, 0, 0, .5);
+}
+
+.reservation-dialog form {
+    margin: 0;
+}
+
+.reservation-dialog h2,
+.reservation-dialog p {
+    margin-top: 0;
+}
+
+.reservation-dialog h2 {
+    overflow-wrap: anywhere;
+    font-size: clamp(1.2rem, 3vw, 1.5rem);
+    line-height: 1.2;
+}
+
+.reservation-dialog label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.reservation-dialog label span {
+    color: #666;
+    font-weight: 400;
+}
+
+.reservation-dialog textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100px;
+}
+
+.reservation-dialog-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.reservation-dialog-actions button {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .reservation-dialog {
+        width: calc(100vw - 24px);
+        padding: 16px;
+    }
+
+    .reservation-dialog-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .reservation-dialog-actions button {
+        width: 100%;
+    }
+}
+
+.reservation-requests-panel .role-panel-heading {
+    margin-bottom: 12px;
+}
+
 .favorites-panel,
 .reviewable-panel {
     margin-top: 18px;
@@ -1737,6 +2650,12 @@ label {
     padding: 12px;
     border: 1px solid var(--library-border);
     border-radius: 8px;
+    background: #fff;
+    color: #171717;
+}
+
+.favorite-card a {
+    color: inherit;
 }
 
 .favorite-card small {
@@ -1809,6 +2728,13 @@ label {
     margin-top: 18px;
 }
 
+.reservations-panel .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
 .dashboard-main-panels,
 .dashboard-side-panels {
     display: grid;
@@ -1865,6 +2791,13 @@ label {
 .admin-dashboard .table-panel th,
 .admin-dashboard .table-panel td {
     padding: 6px;
+}
+
+.admin-dashboard .dashboard-loan-recorder {
+    display: block;
+    margin-top: 3px;
+    color: #555;
+    font-size: 10px;
 }
 
 .admin-dashboard .table-panel td form {
@@ -2249,6 +3182,22 @@ label {
     .topbar {
         min-height: 72px;
         padding: 12px 16px;
+    }
+
+    .topbar:not(.topbar-categories) {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .topbar:not(.topbar-categories) > div:first-child {
+        flex: 1 1 180px;
+        min-width: 0;
+    }
+
+    .topbar:not(.topbar-categories) .topbar-actions {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin-left: auto;
     }
 
     .topbar-categories {
@@ -2640,91 +3589,75 @@ label {
 }
 
 .accounts-table .account-row-actions > a,
+.accounts-table .account-row-actions > button,
 .accounts-table .account-row-actions > form > button,
-.accounts-table .account-row-actions .account-password-reset > summary {
+.accounts-table .account-row-actions .account-password-reset-trigger {
     height: 34px;
     min-height: 34px;
     padding: 5px 8px;
     font-size: 11px;
 }
 
-.account-password-reset {
-    position: relative;
-    display: flex;
+.account-password-reset-trigger {
     flex: 0 0 auto;
-    height: 34px;
-    align-items: center;
-    align-self: center;
-    margin: 0;
 }
 
-.account-password-reset > summary {
-    display: inline-flex;
-    height: 34px;
-    min-height: 34px;
-    align-items: center;
-    padding: 6px 8px;
-    border: 1px solid var(--library-black);
-    border-radius: 7px;
-    background: #fff;
-    color: var(--library-black);
-    cursor: pointer;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-    list-style: none;
-    white-space: nowrap;
-}
-
-.account-password-reset > summary::marker {
-    content: "";
-}
-
-.account-password-reset > summary::-webkit-details-marker {
-    display: none;
-}
-
-.account-password-reset[open] {
-    z-index: 5;
-}
-
-.account-password-reset-form {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.account-password-reset[open] > .account-password-reset-form {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 10;
-    padding: 8px;
+.account-password-reset-form[popover] {
+    position: fixed;
+    inset: 0;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    margin: auto;
+    padding: 16px;
     border: 1px solid var(--library-border);
     border-radius: 8px;
     background: #fff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
 }
 
-.account-password-reset-form input {
-    width: 150px;
-    min-width: 120px;
-    height: 36px;
-    min-height: 36px;
+.account-password-reset-form[popover]:popover-open {
+    display: grid;
+    gap: 8px;
+}
+
+.account-password-reset-form[popover] input {
+    width: 260px;
+    max-width: 100%;
+    height: 40px;
+    min-height: 40px;
     margin: 0;
-    padding: 6px 8px;
-    font-size: 12px;
 }
 
-.account-password-reset-form button {
-    height: 36px;
+.password-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.password-field input {
+    min-width: 0;
+    flex: 1;
+}
+
+.password-field button {
+    width: auto;
+    min-height: 40px;
+    padding: 6px 10px;
+}
+
+.account-password-reset-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.account-password-reset-actions button {
     min-height: 36px;
-    padding: 6px 8px;
-    font-size: 11px;
+    padding: 6px 12px;
 }
 
-.account-password-reset-form .field-error {
-    flex-basis: 100%;
+.account-password-reset-form[popover] .field-error {
+    display: block;
 }
 
 .account-row-actions .button-danger {
@@ -2862,10 +3795,6 @@ label {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
-}
-
-.password-change-panel {
-    margin-left: 0;
 }
 
 @media (max-width: 950px) {
@@ -3397,5 +4326,558 @@ label {
     .profile-form-actions > a,
     .profile-form-actions > button {
         flex: 1;
+    }
+}
+
+.role-dashboard .dashboard-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.librarian-loans-dashboard .dashboard-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.role-loans-panel {
+    margin-top: 12px;
+    background: #fff;
+}
+
+.role-panel-heading {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.role-panel-heading h2,
+.role-panel-heading p {
+    margin: 0;
+}
+
+.role-panel-heading p {
+    margin-top: 3px;
+    color: #666;
+    font-size: 12px;
+}
+
+.status-tabs {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 16px 0;
+}
+
+.status-tabs a {
+    min-height: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    border: 1px solid var(--library-border);
+    border-radius: 22px;
+    background: #fff;
+    color: #333;
+    text-decoration: none;
+}
+
+.status-tabs a.is-active {
+    border-color: var(--library-black);
+    background: var(--library-black);
+    color: var(--library-yellow);
+}
+
+.loan-filter-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+    gap: 16px;
+    padding: 12px 16px;
+}
+
+.loan-filter-form label {
+    margin: 0;
+}
+
+.loan-filter-form label span {
+    display: block;
+    margin-bottom: 4px;
+    color: #555;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.loan-filter-form input,
+.loan-filter-form select {
+    min-height: 44px;
+    height: 44px;
+    width: 100%;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--library-border);
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.loan-filter-form select {
+    padding-left: 12px;
+}
+
+.date-filter-control {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.date-filter-control input[type="date"] {
+    padding-right: 48px;
+}
+
+.date-picker-button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--library-black);
+    cursor: pointer;
+}
+
+.date-picker-button svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.loan-filter-form input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    padding: 6px;
+}
+
+.loan-filter-form > button,
+.loan-filter-form > a {
+    min-height: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.loan-history-filter-form > a {
+    width: 100%;
+}
+
+.role-loans-table {
+    min-width: 980px;
+    width: 100%;
+    table-layout: fixed;
+    background: #fff !important;
+    color: #171717 !important;
+}
+
+.role-loans-table th,
+.role-loans-table td {
+    height: 64px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #eee;
+    background: #fff !important;
+    color: #171717 !important;
+    vertical-align: middle;
+}
+
+.role-loans-table th {
+    height: 44px;
+    background: #f6f6f6 !important;
+    color: #555 !important;
+    font-size: 11px;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.role-loans-table th:nth-child(1),
+.role-loans-table td:nth-child(1) { width: 16%; }
+
+.role-loans-table th:nth-child(2),
+.role-loans-table td:nth-child(2) { width: 21%; }
+
+.role-loans-table th:nth-child(3),
+.role-loans-table td:nth-child(3) { width: 12%; }
+
+.role-loans-table th:nth-child(4),
+.role-loans-table td:nth-child(4) { width: 12%; }
+
+.role-loans-table th:nth-child(5),
+.role-loans-table td:nth-child(5) { width: 11%; }
+
+.role-loans-table th:nth-child(6),
+.role-loans-table td:nth-child(6) { width: 14%; }
+
+.role-loans-table th:nth-child(7),
+.role-loans-table td:nth-child(7) { width: 14%; }
+
+.role-loans-table tbody tr,
+.role-loans-table tbody tr > td {
+    background: #fff !important;
+    color: #171717 !important;
+}
+
+.role-loans-table td strong,
+.role-loans-table td a,
+.role-loans-table td form,
+.role-loans-table td button {
+    color: #171717;
+}
+
+.role-loans-table td small {
+    display: block;
+    margin-top: 2px;
+    color: #777;
+}
+
+.role-loans-table tbody tr:hover {
+    background: #fff !important;
+}
+
+.role-loans-table tbody tr:hover > td {
+    background: #fff !important;
+}
+
+.loan-status-badge {
+    display: inline-flex;
+    min-height: 28px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.loan-status-active,
+.loan-status-on-time {
+    background: #dff3e5;
+    color: #24643a;
+}
+
+.loan-status-returned {
+    background: #ecebe7;
+    color: #666;
+}
+
+.loan-status-overdue,
+.loan-status-returned-late {
+    background: var(--library-black);
+    color: var(--library-yellow);
+}
+
+.loan-status-due-soon {
+    background: #fff1bd;
+    color: #805800;
+}
+
+.loan-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.loan-person-avatar {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eee;
+    color: #222;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.loan-return-button {
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.mobile-recorded-by {
+    display: none !important;
+}
+
+.role-empty-state {
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.role-empty-state p {
+    margin: 0;
+    color: #666;
+}
+
+.role-dashboard-lower {
+    margin-top: 12px;
+}
+
+.data-table-pager {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+}
+
+.data-table-card {
+    padding: 24px;
+    background: #fff;
+}
+
+.data-table-header {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: -24px -24px 12px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.data-table-header h2,
+.data-table-header p {
+    margin: 0;
+}
+
+.data-table-count {
+    color: #666;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.data-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    background: #fff;
+    color: #171717;
+}
+
+.data-table th,
+.data-table td {
+    height: 64px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e8e6e0;
+    background: #fff;
+    color: #171717;
+    font-size: 15px;
+    vertical-align: middle;
+}
+
+.data-table th {
+    height: 44px;
+    background: #f5f4f0;
+    color: #555;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.data-table td small {
+    display: block;
+    margin-top: 2px;
+    color: #777;
+    font-size: 14px;
+}
+
+.data-table-member {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.data-table-book {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.data-table .mark-returned,
+.data-table .loan-return-button {
+    width: 140px;
+    min-width: 140px;
+    height: 40px;
+    min-height: 40px;
+}
+
+.borrowed-books-table {
+    table-layout: fixed;
+}
+
+.borrowed-books-table th:nth-child(1),
+.borrowed-books-table td:nth-child(1) { width: 20%; }
+.borrowed-books-table th:nth-child(2),
+.borrowed-books-table td:nth-child(2) { width: 30%; }
+.borrowed-books-table th:nth-child(3),
+.borrowed-books-table td:nth-child(3) { width: 13%; }
+.borrowed-books-table th:nth-child(4),
+.borrowed-books-table td:nth-child(4) { width: 13%; }
+.borrowed-books-table th:nth-child(5),
+.borrowed-books-table td:nth-child(5) { width: 12%; }
+.borrowed-books-table th:nth-child(6),
+.borrowed-books-table td:nth-child(6) { width: 12%; }
+
+.borrowed-books-table td:last-child {
+    padding-left: 4px;
+    padding-right: 0;
+}
+
+.borrowed-books-table .loan-return-button {
+    width: 100%;
+    min-width: 0;
+    max-width: 140px;
+    padding: 0 6px;
+    font-size: 13px;
+}
+
+.data-table.member-current-borrows,
+.data-table.member-borrow-history {
+    min-width: 900px;
+    table-layout: fixed;
+}
+
+.member-current-borrows th:nth-child(1),
+.member-current-borrows td:nth-child(1) { width: 9%; }
+.member-current-borrows th:nth-child(2),
+.member-current-borrows td:nth-child(2) { width: 20%; }
+.member-current-borrows th:nth-child(3),
+.member-current-borrows td:nth-child(3) { width: 12%; }
+.member-current-borrows th:nth-child(4),
+.member-current-borrows td:nth-child(4) { width: 13%; }
+.member-current-borrows th:nth-child(5),
+.member-current-borrows td:nth-child(5) { width: 14%; }
+.member-current-borrows th:nth-child(6),
+.member-current-borrows td:nth-child(6) { width: 14%; }
+.member-current-borrows th:nth-child(7),
+.member-current-borrows td:nth-child(7) { width: 12%; }
+
+.member-borrow-history th:nth-child(1),
+.member-borrow-history td:nth-child(1) { width: 12%; }
+.member-borrow-history th:nth-child(2),
+.member-borrow-history td:nth-child(2) { width: 24%; }
+.member-borrow-history th:nth-child(3),
+.member-borrow-history td:nth-child(3) { width: 11%; }
+.member-borrow-history th:nth-child(4),
+.member-borrow-history td:nth-child(4) { width: 11%; }
+.member-borrow-history th:nth-child(5),
+.member-borrow-history td:nth-child(5) { width: 11%; }
+.member-borrow-history th:nth-child(6),
+.member-borrow-history td:nth-child(6) { width: 13%; }
+.member-borrow-history th:nth-child(7),
+.member-borrow-history td:nth-child(7) { width: 11%; }
+.member-borrow-history th:nth-child(8),
+.member-borrow-history td:nth-child(8) { width: 7%; }
+
+@media (max-width: 1100px) {
+    .role-dashboard .dashboard-stats,
+    .librarian-loans-dashboard .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .reservation-row {
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .reservation-row .profile-book-thumbnail {
+        width: 44px;
+        height: 56px;
+    }
+
+    .reservation-row form {
+        grid-column: 2;
+        justify-self: start;
+    }
+
+    .role-panel-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .status-tabs {
+        justify-content: flex-start;
+        gap: 8px;
+        overflow-x: auto;
+    }
+
+    .loan-filter-form {
+        grid-template-columns: 1fr;
+    }
+
+    .loan-filter-form > button,
+    .loan-filter-form > a {
+        width: 100%;
+    }
+
+    .role-dashboard .dashboard-stats,
+    .librarian-loans-dashboard .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .role-loans-table {
+        min-width: 760px;
+    }
+
+    .table-scroll .data-table {
+        min-width: 760px;
+        table-layout: fixed;
+    }
+
+    .table-scroll .data-table.member-current-borrows,
+    .table-scroll .data-table.member-borrow-history {
+        min-width: 900px;
+    }
+
+    .member-reservation-row {
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .member-reservation-row .profile-book-thumbnail {
+        width: 44px;
+        height: 56px;
+    }
+
+    .member-reservation-row form {
+        grid-column: 2;
+    }
+
+    .mobile-recorded-by {
+        display: block !important;
     }
 }

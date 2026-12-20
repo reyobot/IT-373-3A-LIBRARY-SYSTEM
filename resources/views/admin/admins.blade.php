@@ -105,22 +105,37 @@
                                                 @endif
                                                 @if ($canResetPasswords && ! $user->is(auth()->user()))
                                                     @php($passwordErrorKey = 'password.'.$user->id)
-                                                    <details class="account-password-reset"
-                                                        @if ($errors->has($passwordErrorKey)) open @endif>
-                                                        <summary aria-label="Change temporary password for {{ $user->name }}">Change password</summary>
-                                                        <form method="POST" class="account-password-reset-form"
-                                                            action="{{ route('admin.accounts.password.reset', array_merge(['user' => $user], $accountReturnParams)) }}">
-                                                            @csrf
+                                                    <button class="button-secondary account-password-reset-trigger"
+                                                        type="button" popovertarget="account-password-reset-{{ $user->id }}"
+                                                        aria-label="Change temporary password for {{ $user->name }}">
+                                                        Change password
+                                                    </button>
+                                                    <form id="account-password-reset-{{ $user->id }}" method="POST"
+                                                        class="account-password-reset-form" popover="auto"
+                                                        aria-label="Set a temporary password for {{ $user->name }}"
+                                                        @if ($errors->has($passwordErrorKey)) open @endif
+                                                        action="{{ route('admin.accounts.password.reset', array_merge(['user' => $user], $accountReturnParams)) }}">
+                                                        @csrf
+                                                        <strong>Temporary password for {{ $user->name }}</strong>
+                                                        <div class="password-field">
                                                             <input type="password" name="password[{{ $user->id }}]"
                                                                 aria-label="Temporary password for {{ $user->name }}"
                                                                 placeholder="Temporary password" autocomplete="new-password"
                                                                 minlength="8" maxlength="255" required>
+                                                            <button class="button-secondary" type="button"
+                                                                data-password-toggle aria-pressed="false"
+                                                                aria-label="Show password">Show</button>
+                                                        </div>
+                                                        <div class="account-password-reset-actions">
+                                                            <button class="button-secondary" type="button"
+                                                                popovertarget="account-password-reset-{{ $user->id }}"
+                                                                popovertargetaction="hide">Cancel</button>
                                                             <button class="button-secondary" type="submit">Confirm</button>
-                                                            @error($passwordErrorKey)
-                                                                <small class="field-error">{{ $message }}</small>
-                                                            @enderror
-                                                        </form>
-                                                    </details>
+                                                        </div>
+                                                        @error($passwordErrorKey)
+                                                            <small class="field-error">{{ $message }}</small>
+                                                        @enderror
+                                                    </form>
                                                 @endif
                                             </div>
                                         </td>
@@ -181,8 +196,12 @@
                         @error('email', 'createLibrarian')<small class="field-error">{{ $message }}</small>@enderror
 
                         <label for="temporary-password">Temporary password</label>
-                        <input id="temporary-password" type="password" name="temporary_password"
-                            autocomplete="new-password" minlength="8" required>
+                        <div class="password-field">
+                            <input id="temporary-password" type="password" name="temporary_password"
+                                autocomplete="new-password" minlength="8" required>
+                            <button class="button-secondary" type="button" data-password-toggle
+                                aria-pressed="false" aria-label="Show password">Show</button>
+                        </div>
                         @error('temporary_password', 'createLibrarian')<small class="field-error">{{ $message }}</small>@enderror
                         <small class="account-password-help">The librarian must change this password at first sign in.</small>
                         <button class="create-librarian-button" type="submit">+ Create librarian account</button>
@@ -220,7 +239,7 @@
                     <span class="account-role account-role-librarian">Librarian</span>
                     <ul>
                         <li>Manages books and categories</li>
-                        <li>Records loans, returns and fines</li>
+                        <li>Records borrows, returns and fines</li>
                         <li>Manages member accounts</li>
                     </ul>
                 </article>
@@ -228,7 +247,7 @@
                     <span class="account-role account-role-member">Member</span>
                     <ul>
                         <li>Browses and reserves books</li>
-                        <li>Manages their loans and favorites</li>
+                        <li>Manages their borrows and favorites</li>
                         <li>Reviews books they borrow</li>
                     </ul>
                 </article>

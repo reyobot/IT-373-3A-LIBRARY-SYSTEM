@@ -39,7 +39,7 @@
     </div>
     <p class="field-help field-full">
         @if (isset($book))
-            Available copies are recalculated from the total minus active loans.
+            Available copies are recalculated from the total minus active borrows.
         @else
             All copies start as available. Add a number such as 5 to start with five copies.
         @endif

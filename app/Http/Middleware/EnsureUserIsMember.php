@@ -12,7 +12,7 @@ class EnsureUserIsMember
     {
         if ($request->user()?->isStaff()) {
             if ($request->routeIs('my-library', 'reservations.index')) {
-                return redirect()->route('admin.dashboard')
+                return redirect()->route($request->user()->isAdmin() ? 'admin.dashboard' : 'librarian.dashboard')
                     ->with('warning', 'Library staff cannot borrow books.');
             }
 

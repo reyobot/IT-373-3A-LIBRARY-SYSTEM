@@ -13,7 +13,7 @@ class ReviewController extends Controller
     {
         abort_if($request->user()->isStaff(), 403, 'Library staff cannot borrow books');
         abort_unless(
-            Loan::where('user_id', $request->user()->id)
+            Loan::forMember($request->user())
                 ->where('book_id', $book->id)
                 ->exists(),
             403,
