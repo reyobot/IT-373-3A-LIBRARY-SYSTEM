@@ -180,11 +180,11 @@
                 <article class="panel reservation-queue">
                     <h2>Reservation queue</h2>
                     @forelse ($reservationQueues as $queue)
-                        @php($nextReservation = $queue->firstWhere('status', 'pending') ?? $queue->first())
+                        @php($nextReservation = $queue->first())
                         <div class="reservation-row">
                             <div>
                                 <strong>{{ $queue->first()->book->title }}</strong>
-                                <small>Next: {{ $nextReservation->member->name }}</small>
+                                <small>Assigned librarian: {{ $nextReservation->assignedLibrarian?->name ?? 'Unassigned' }}</small>
                             </div>
                             <span class="availability-badge waiting">{{ $queue->where('status', 'pending')->count() }} waiting</span>
                         </div>

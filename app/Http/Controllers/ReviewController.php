@@ -29,6 +29,22 @@ class ReviewController extends Controller
             $data,
         );
 
-        return redirect()->route('my-library')->with('success', 'Your review has been saved.');
+        return redirect()->route('my-library.favorites-reviews')->with('success', 'Your review has been saved.');
+    }
+
+    public function destroy(Request $request, Book $book): RedirectResponse
+    {
+        $member = $request->user();
+        abort_if($member->isStaff(), 403, 'Library staff cannot borrow books');
+        abort_unless(
+            Loan::forMember($member)
+                ->where('book_id', $book->id)
+                ->exists(),
+            403,
+        );
+
+        $book->reviews()->where('user_id', $member->id)->delete();
+
+        return redirect()->route('my-library.favorites-reviews')->with('success', 'Your review has been deleted.');
     }
 }

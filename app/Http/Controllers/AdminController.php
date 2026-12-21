@@ -27,8 +27,8 @@ class AdminController extends Controller
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
-        $reservationQueues = Reservation::with(['book', 'member'])
-            ->whereIn('status', ['pending', 'approved'])
+        $reservationQueues = Reservation::with(['book', 'assignedLibrarian'])
+            ->where('status', 'pending')
             ->orderBy('book_id')
             ->orderBy('created_at')
             ->get()

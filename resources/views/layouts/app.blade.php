@@ -32,8 +32,7 @@
                 @auth
                     @unless (auth()->user()->isStaff())
                         <a class="{{ request()->routeIs('my-account*') ? 'active' : '' }}" href="{{ route('my-account') }}">My profile</a>
-                        <a class="{{ request()->routeIs('my-library') ? 'active' : '' }}" href="{{ route('my-library') }}">My Library</a>
-                        <a class="{{ request()->routeIs('reservations.*') ? 'active' : '' }}" href="{{ route('reservations.index') }}">Reservations</a>
+                        <a class="{{ request()->routeIs('my-library*') ? 'active' : '' }}" href="{{ route('my-library') }}">My Library</a>
                     @endunless
                 @else
                     <a href="{{ route('my-library') }}">My Library</a>
@@ -45,6 +44,10 @@
                         <span class="nav-heading nav-heading-spaced">{{ auth()->user()->isAdmin() ? 'Admin' : 'Librarian' }}</span>
                         <a class="{{ request()->routeIs('admin.dashboard', 'librarian.dashboard') ? 'active' : '' }}"
                             href="{{ route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'librarian.dashboard') }}">Dashboard</a>
+                        @unless (auth()->user()->isAdmin())
+                            <a class="{{ request()->routeIs('librarian.reservations.*') ? 'active' : '' }}"
+                                href="{{ route('librarian.reservations.index') }}">Reservations</a>
+                        @endunless
                         @if (auth()->user()->isAdmin())
                             <a class="{{ request()->routeIs('admin.audit-trail') ? 'active' : '' }}" href="{{ route('admin.audit-trail') }}">Audit trail</a>
                             <a class="{{ request()->routeIs('books.create') ? 'active' : '' }}" href="{{ route('books.create') }}">Add Book</a>

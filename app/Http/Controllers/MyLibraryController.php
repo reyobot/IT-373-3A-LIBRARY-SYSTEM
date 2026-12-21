@@ -54,18 +54,41 @@ class MyLibraryController extends Controller
             $reservation->queue_position = $positions[$reservation->id] ?? null;
         }
 
-        $favorites = auth()->user()->favoriteBooks()
-            ->with('category')
+        return view('library.index', compact('loans', 'loanHistory', 'totalFine', 'reservations'));
+    }
+
+    public function favoritesAndReviews(Request $request)
+    {
+        $member = $request->user();
+        if ($member->isStaff()) {
+            return redirect()->route($member->isAdmin() ? 'admin.dashboard' : 'librarian.dashboard')
+                ->with('warning', 'Library staff cannot borrow books.');
+        }
+
+        abort_unless($member->can('viewAny', Loan::class), 403);
+
+        $favorites = $member->favoriteBooks()
             ->withCount('reviews')
             ->withAvg('reviews', 'rating')
             ->orderBy('title')
             ->get();
-        $reviewableBooks = Book::whereHas('loans', fn ($query) => $query->forMember($member))
-            ->with(['reviews' => fn ($query) => $query->where('user_id', auth()->id())])
+        $reviewableBooks = Book::query()
+            ->whereHas('loans', fn ($query) => $query->forMember($member))
+            ->with([
+                'reviews' => fn ($query) => $query->where('user_id', $member->id),
+                'loans' => fn ($query) => $query->forMember($member)
+                    ->orderByDesc('borrowed_at')
+                    ->orderByDesc('id'),
+            ])
             ->withAvg('reviews', 'rating')
             ->orderBy('title')
             ->get();
+        $postedReviews = $member->reviews()
+            ->with('book')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
 
-        return view('library.index', compact('loans', 'loanHistory', 'totalFine', 'reservations', 'favorites', 'reviewableBooks'));
+        return view('library.favorites-reviews', compact('favorites', 'reviewableBooks', 'postedReviews'));
     }
 }

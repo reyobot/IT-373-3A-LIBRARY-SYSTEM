@@ -14,6 +14,7 @@ class Reservation extends Model
         'status',
         'member_note',
         'librarian_note',
+        'assigned_librarian_id',
         'decided_by',
         'decided_at',
         'pickup_until',
@@ -46,6 +47,11 @@ class Reservation extends Model
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function assignedLibrarian(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_librarian_id');
     }
 
     public function borrow(): BelongsTo

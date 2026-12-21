@@ -7,6 +7,7 @@ use App\Models\Loan;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\ReservationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,11 +115,27 @@ class ReservationController extends Controller
                 ]);
             }
 
+            $librarians = User::query()
+                ->whereIn('role', ['librarian', 'staff'])
+                ->where('is_active', true)
+                ->withCount(['assignedReservations as open_reservations_count' => fn (Builder $query) => $query->where('status', 'pending')])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $assignedLibrarian = null;
+
+            foreach ($librarians as $librarian) {
+                if ($assignedLibrarian === null || $librarian->open_reservations_count < $assignedLibrarian->open_reservations_count) {
+                    $assignedLibrarian = $librarian;
+                }
+            }
+
             return Reservation::create([
                 'member_id' => $member->id,
                 'book_id' => $lockedBook->id,
                 'status' => 'pending',
                 'member_note' => $data['member_note'] ?? null,
+                'assigned_librarian_id' => $assignedLibrarian?->id,
             ]);
         });
 

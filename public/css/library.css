@@ -697,6 +697,11 @@ a {
     display: none;
 }
 
+.notification-menu > summary::after,
+.notification-menu > summary::marker {
+    display: none;
+}
+
 .notification-menu > summary svg {
     width: 21px;
     height: 21px;
@@ -2349,6 +2354,10 @@ label {
     border-bottom: 1px solid var(--library-border);
 }
 
+.reservation-queue .reservation-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .reservation-row:last-child {
     border-bottom: 0;
 }
@@ -2600,7 +2609,7 @@ label {
 
 .reservation-dialog-actions {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: 16px;
 }
@@ -2631,80 +2640,300 @@ label {
     margin-bottom: 12px;
 }
 
-.favorites-panel,
-.reviewable-panel {
-    margin-top: 18px;
+.favorites-reviews-page {
+    display: grid;
+    gap: 12px;
+}
+
+.favorites-reviews-panel {
+    min-width: 0;
+    margin: 0;
+}
+
+.favorites-reviews-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.favorites-reviews-heading > span,
+.favorites-reviews-help {
+    color: #777;
+    font-size: 11px;
+}
+
+.favorites-reviews-help {
+    margin: -4px 0 10px;
 }
 
 .favorite-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 8px;
 }
 
 .favorite-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    padding: 12px;
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 8px;
+    padding: 8px;
     border: 1px solid var(--library-border);
     border-radius: 8px;
     background: #fff;
     color: #171717;
 }
 
-.favorite-card a {
+.favorite-book-summary,
+.review-book-summary {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+}
+
+.profile-book-thumbnail.favorites-review-cover {
+    width: 32px;
+    height: 44px;
+    flex-basis: 32px;
+}
+
+.favorite-book-details {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.favorite-book-details > a {
     color: inherit;
 }
 
-.favorite-card small {
-    color: #666;
+.favorite-book-details strong,
+.review-book-summary h3,
+.posted-review-details > strong {
+    display: block;
+    margin: 0;
+    color: #171717;
+    font-size: 11px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
-.favorite-card form {
-    margin: 4px 0 0;
+.favorite-book-details small,
+.review-book-summary small,
+.posted-review-details small {
+    color: #666;
+    font-size: 9px;
+    line-height: 1.35;
+}
+
+.favorite-card .book-rating {
+    height: auto;
+    font-size: 9px;
+    white-space: normal;
+}
+
+.favorite-card-actions,
+.posted-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+
+.favorite-card-actions {
+    align-items: flex-start;
+}
+
+.posted-review-actions {
+    align-items: flex-start;
+}
+
+.favorite-card-actions form,
+.posted-review-actions form {
+    margin: 0;
+}
+
+.favorite-card-actions form,
+.posted-review-actions form {
+    display: flex;
+    align-items: flex-start;
+}
+
+.favorite-card-actions .button-secondary,
+.favorite-card-actions .button-danger,
+.favorite-card-actions button,
+.posted-review-actions .button-secondary,
+.posted-review-actions .button-danger,
+.posted-review-actions button {
+    width: auto;
+    min-height: 28px;
+    padding: 5px 8px;
+    font-size: 10px;
+}
+
+.favorite-card-actions form,
+.posted-review-actions form {
+    width: auto;
+}
+
+.reviewable-books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 8px;
 }
 
 .review-form {
-    padding: 14px 0;
-    border-bottom: 1px solid var(--library-border);
+    display: grid;
+    min-width: 0;
+    grid-template-rows: 52px auto auto minmax(64px, 1fr) auto;
+    gap: 7px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--library-border);
+    border-radius: 8px;
+    background: #fff;
 }
 
-.review-form:last-child {
-    border-bottom: 0;
+.review-book-summary {
+    height: 52px;
+    overflow: hidden;
 }
 
-.review-form h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
+.review-book-summary > div {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 2px;
+}
+
+.review-book-summary h3 {
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.review-book-summary small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .star-rating {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    margin: 0 0 12px;
+    display: grid;
+    gap: 4px;
+    margin: 0;
     padding: 0;
     border: 0;
 }
 
-.star-rating legend {
-    margin-bottom: 6px;
-    font-size: 13px;
+.star-rating legend,
+.review-form > label {
+    margin: 0;
+    color: #333;
+    font-size: 10px;
     font-weight: 700;
 }
 
-.star-rating label {
-    display: inline-flex;
-    align-items: center;
+.star-rating-options {
+    display: flex;
     gap: 5px;
-    font-weight: 400;
+}
+
+.star-rating label {
+    position: relative;
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    cursor: pointer;
 }
 
 .star-rating input[type="radio"] {
-    width: 18px;
-    height: 18px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    opacity: 0;
+}
+
+.star-rating label > span {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border: 1px solid var(--library-border);
+    border-radius: 4px;
+    background: #fff;
+    color: #9a6a00;
+    font-size: 13px;
+}
+
+.star-rating input:checked + span {
+    border-color: var(--library-black);
+    background: var(--library-black);
+    color: var(--library-yellow);
+}
+
+.star-rating input:focus-visible + span {
+    outline: 2px solid #087ab3;
+    outline-offset: 2px;
+}
+
+.review-form textarea {
+    width: 100%;
+    min-height: 64px;
+    margin: 0;
+    padding: 7px 8px;
+    font-size: 10px;
+}
+
+.review-form > button[type="submit"] {
+    width: auto;
+    min-height: 30px;
+    justify-self: start;
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 10px;
+}
+
+.posted-review-list {
+    display: grid;
+    gap: 8px;
+}
+
+.posted-review {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--library-border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.posted-review-details {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.posted-review-stars {
+    color: #9a6a00;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.posted-review-details p {
+    margin: 0;
+    color: #555;
+    font-size: 10px;
+    overflow-wrap: anywhere;
 }
 
 .book-reviews {
@@ -4334,7 +4563,7 @@ label {
 }
 
 .librarian-loans-dashboard .dashboard-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .role-loans-panel {
@@ -4403,7 +4632,7 @@ label {
     margin: 0;
 }
 
-.loan-filter-form label span {
+.loan-filter-form label > span:first-child {
     display: block;
     margin-bottom: 4px;
     color: #555;

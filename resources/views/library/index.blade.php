@@ -3,6 +3,7 @@
 @section('page-title', 'My Library')
 @section('subtitle', 'Track borrowed books, due dates, and fines.')
 @section('header-actions')
+    <a class="button-secondary" href="{{ route('my-library.favorites-reviews') }}">Favorites and reviews</a>
     <a class="button-primary" href="{{ route('books.index') }}">Browse books</a>
 @endsection
 @section('content')
@@ -136,60 +137,4 @@
         @endforelse
     </section>
 
-    <section class="panel favorites-panel">
-        <div class="panel-heading"><h2>Favorites</h2></div>
-        <div class="favorite-grid">
-            @forelse ($favorites as $book)
-                <article class="favorite-card">
-                    <a href="{{ route('books.show', $book) }}"><strong>{{ $book->title }}</strong></a>
-                    <small>{{ $book->author }}</small>
-                    <span class="book-rating">
-                        @if ($book->reviews_count)
-                            ★ {{ number_format((float) $book->reviews_avg_rating, 1) }}
-                        @else
-                            ☆ Not rated yet
-                        @endif
-                    </span>
-                    <form method="POST" action="{{ route('favorites.destroy', $book) }}">
-                        @csrf
-                        @method('DELETE')
-                        <button class="button-danger" type="submit">Remove favorite</button>
-                    </form>
-                </article>
-            @empty
-                <p class="empty-state">No favorites yet. Add books from the catalog.</p>
-            @endforelse
-        </div>
-    </section>
-
-    <section class="panel reviewable-panel">
-        <div class="panel-heading"><h2>Rate and review</h2></div>
-        @forelse ($reviewableBooks as $book)
-            @php($myReview = $book->reviews->first())
-            <form class="review-form" method="POST" action="{{ route('reviews.store', $book) }}">
-                @csrf
-                <h3>{{ $book->title }}</h3>
-                @if ($book->reviews_avg_rating)
-                    <p class="book-rating">Current average: ★ {{ number_format((float) $book->reviews_avg_rating, 1) }}</p>
-                @endif
-                <fieldset class="star-rating">
-                    <legend>Your rating</legend>
-                    @foreach (range(1, 5) as $rating)
-                        <label for="rating-{{ $book->id }}-{{ $rating }}">
-                            <input id="rating-{{ $book->id }}-{{ $rating }}" type="radio" name="rating"
-                                value="{{ $rating }}" @checked((int) old('rating', $myReview?->rating) === $rating) required>
-                            {{ $rating }} star{{ $rating === 1 ? '' : 's' }}
-                        </label>
-                    @endforeach
-                </fieldset>
-                @error('rating')<small class="field-error">{{ $message }}</small>@enderror
-                <label for="review-{{ $book->id }}">Your review (optional)</label>
-                <textarea id="review-{{ $book->id }}" name="review" rows="3">{{ old('review', $myReview?->review) }}</textarea>
-                @error('review')<small class="field-error">{{ $message }}</small>@enderror
-                <button type="submit">{{ $myReview ? 'Update review' : 'Post review' }}</button>
-            </form>
-        @empty
-            <p class="empty-state">Borrow a book to leave a rating or review.</p>
-        @endforelse
-    </section>
 @endsection

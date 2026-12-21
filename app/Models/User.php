@@ -62,6 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(Reservation::class, 'member_id');
     }
 
+    public function assignedReservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class, 'assigned_librarian_id');
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);

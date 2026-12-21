@@ -252,7 +252,7 @@ class LibrarySystemTest extends TestCase
         $this->get(route('books.index'))
             ->assertOk()
             ->assertDontSee('My Library')
-            ->assertDontSee('Reservations');
+            ->assertSee('Reservations');
         $this->get(route('my-library'))
             ->assertRedirect(route('librarian.dashboard'))
             ->assertSessionHas('warning', 'Library staff cannot borrow books.');
@@ -271,7 +271,7 @@ class LibrarySystemTest extends TestCase
         $this->actingAs($member)->get(route('books.index'))
             ->assertOk()
             ->assertSee('My Library')
-            ->assertSee('Reservations')
+            ->assertDontSee('Reservations')
             ->assertSee('Reserve')
             ->assertDontSee('>Borrow</a>', false);
         $this->post(route('books.loan.store', $borrowableBook), [
@@ -1159,6 +1159,35 @@ class LibrarySystemTest extends TestCase
             ->whereIn('status', ['pending', 'approved'])->count());
     }
 
+    public function test_new_reservations_are_assigned_to_the_least_loaded_active_librarian(): void
+    {
+        $firstLibrarian = User::factory()->create(['role' => 'librarian', 'name' => 'Ana Reyes']);
+        $secondLibrarian = User::factory()->create(['role' => 'staff', 'name' => 'Ben Cruz']);
+        User::factory()->create(['role' => 'librarian', 'is_active' => false]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $member = User::factory()->create(['role' => 'member']);
+        $books = collect(range(1, 3))->map(fn () => $this->makeBook());
+
+        foreach ($books as $book) {
+            $this->actingAs($member)->post(route('reservations.store', $book))->assertRedirect();
+        }
+
+        $reservations = Reservation::orderBy('id')->get();
+        $this->assertSame(
+            [$firstLibrarian->id, $secondLibrarian->id, $firstLibrarian->id],
+            $reservations->pluck('assigned_librarian_id')->all(),
+        );
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Assigned librarian: Ana Reyes')
+            ->assertSee('Assigned librarian: Ben Cruz');
+
+        $reservations->first()->update(['status' => 'approved']);
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee($books[0]->title);
+    }
+
     public function test_reservation_requests_are_blocked_for_borrow_limit_and_unpaid_fines(): void
     {
         $memberAtLimit = User::factory()->create(['role' => 'member']);
@@ -1201,6 +1230,11 @@ class LibrarySystemTest extends TestCase
             'member_id' => $member->id,
             'book_id' => $book->id,
         ]);
+
+        $this->actingAs($librarian)->get(route('librarian.dashboard'))
+            ->assertOk()
+            ->assertSee('Reservations')
+            ->assertSee(route('librarian.reservations.index'), false);
 
         $this->actingAs($librarian)
             ->from(route('librarian.reservations.index'))
@@ -1394,20 +1428,33 @@ class LibrarySystemTest extends TestCase
             'rating' => 5,
             'review' => 'Excellent.',
         ])->assertForbidden();
+        $this->actingAs($member)->delete(route('reviews.destroy', $book))->assertForbidden();
 
         $this->recordLoan($book, $member);
         $this->actingAs($member);
         $this->actingAs($member)->post(route('reviews.store', $book), [
             'rating' => 5,
             'review' => 'Excellent.',
-        ])->assertRedirect(route('my-library'));
+        ])->assertRedirect(route('my-library.favorites-reviews'));
         $this->assertDatabaseHas('book_reviews', [
             'book_id' => $book->id,
             'user_id' => $member->id,
             'rating' => 5,
         ]);
         $this->get(route('books.show', $book))->assertOk()->assertSee('Excellent.');
-        $this->get(route('my-library'))->assertOk()->assertSee('Rate and review');
+        $this->get(route('my-library'))->assertOk()->assertSee('Favorites and reviews');
+        $this->get(route('my-library.favorites-reviews'))
+            ->assertOk()
+            ->assertSee('Your posted reviews')
+            ->assertSee('Excellent.')
+            ->assertSee(route('reviews.destroy', $book), false);
+
+        $this->delete(route('reviews.destroy', $book))
+            ->assertRedirect(route('my-library.favorites-reviews'));
+        $this->assertDatabaseMissing('book_reviews', [
+            'book_id' => $book->id,
+            'user_id' => $member->id,
+        ]);
 
         $this->put(route('favorites.store', $book))->assertRedirect();
         $this->assertDatabaseHas('book_favorites', ['book_id' => $book->id, 'user_id' => $member->id]);

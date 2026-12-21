@@ -44,6 +44,7 @@ Route::get('/categories', [CategoryController::class, 'index'])
 
 Route::middleware(['auth', 'account', 'member'])->group(function () {
     Route::get('/my-library', [MyLibraryController::class, 'index'])->name('my-library');
+    Route::get('/my-library/favorites-reviews', [MyLibraryController::class, 'favoritesAndReviews'])->name('my-library.favorites-reviews');
     Route::get('/my-account', [AdminController::class, 'myProfile'])->name('my-account');
     Route::patch('/my-account', [AdminController::class, 'updateMyProfile'])->name('my-account.update');
     Route::get('/my-account/loans', [AdminController::class, 'myLoanHistory'])->name('my-account.loans');
@@ -52,6 +53,7 @@ Route::middleware(['auth', 'account', 'member'])->group(function () {
     Route::post('/books/{book}/reservations', [ReservationController::class, 'store'])->name('reservations.store');
     Route::delete('/reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservations.destroy');
     Route::post('/books/{book}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::delete('/books/{book}/reviews', [ReviewController::class, 'destroy'])->name('reviews.destroy');
     Route::put('/books/{book}/favorite', [FavoriteController::class, 'store'])->name('favorites.store');
     Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
 });
