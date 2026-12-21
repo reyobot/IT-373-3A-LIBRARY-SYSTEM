@@ -25,6 +25,42 @@ Run the automated feature tests with:
 php artisan test
 ```
 
+## Library features
+
+### Members
+- Register, sign in, manage a profile, and change a password.
+- Search and browse books by title, author, and category; view book covers and availability.
+- View active loans, due dates, returned-loan history, and fines.
+- Reserve books, see queue positions and reservation updates, and cancel eligible reservations.
+- Save favorite books and rate/review books they have borrowed. Edit or delete their own reviews.
+
+### Librarians
+- View loan, return, overdue, and pending-reservation activity on a dashboard.
+- Review reservations, approve or reject them with notes, and set pickup dates.
+- Receive automatically balanced pending reservations, assigned to active librarians with the fewest open assignments.
+- Record loans and process returns.
+
+### Administrators
+- Manage books, categories, accounts, and librarian roles.
+- Activate or deactivate accounts and issue temporary password resets.
+- Review audit history, loan and reservation reports, and librarian activity; export loan data.
+
+## Account credentials
+
+The only seeded account is the administrator. Its default email is `admin@example.com`; no default plaintext password is included. Before the first seed, configure a private password in the local `.env` file:
+
+```dotenv
+LIBRARY_ADMIN_NAME="Library Administrator"
+LIBRARY_ADMIN_EMAIL=admin@example.com
+LIBRARY_ADMIN_PASSWORD=replace-with-your-own-private-password
+```
+
+If `LIBRARY_ADMIN_PASSWORD` is omitted, the seeder generates a random password and prints it once in the seeding command output. Save it securely. Re-seeding an existing admin account does not change its password.
+
+Members register and choose their own passwords. Administrators create librarian accounts and issue temporary passwords, which must be changed at first sign-in. Passwords are stored as hashes, so existing account passwords cannot be recovered or safely listed in this README; reset them through the app instead.
+
+**Do not commit `.env` or put real account passwords in this file.** Use private local configuration for development credentials.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
