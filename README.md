@@ -47,7 +47,22 @@ php artisan test
 
 ## Account credentials
 
-The only seeded account is the administrator. Its default email is `admin@example.com`; no default plaintext password is included. Before the first seed, configure a private password in the local `.env` file:
+### Accounts in the current local database
+
+These accounts currently exist in `database/database.sqlite`:
+
+| Email | Role |
+|---|---|
+| `admin123@gmail.com` | Admin |
+| `admin@example.com` | Librarian |
+| `rio@gmail.com` | Librarian |
+| `riosamuray15@gmail.com` | Member |
+
+This SQLite database is ignored by Git, so these account records are not included in a clean clone. Passwords are stored as hashes and are not listed here.
+
+### Fresh database setup
+
+On a fresh database, the seeder creates an administrator with the default email `admin@example.com`. To choose its credentials, set these values in your private local `.env` file before seeding:
 
 ```dotenv
 LIBRARY_ADMIN_NAME="Library Administrator"
